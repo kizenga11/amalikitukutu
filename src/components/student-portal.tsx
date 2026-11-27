@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +24,10 @@ import {
 import type { StudentExamResult } from "@/lib/student-results-server";
 import StudentAssignmentView from "@/components/student-assignment-view";
 import DeadlineCountdown from "@/components/deadline-countdown";
-import StudentNotificationBell from "@/components/student-notification-bell";
+import { currentTerm, currentYearId } from "@/lib/calendar";
+import StudentNotificationBell, {
+  type StudentNotificationBellHandle,
+} from "@/components/student-notification-bell";
 import StudentSubmissionHelp from "@/components/student-submission-help";
 import StudentNotesTab from "@/components/student-notes-tab";
 import StudentConfirmDialog from "@/components/student-confirm-dialog";
@@ -32,7 +35,153 @@ import StudentNoticeDialog from "@/components/student-notice-dialog";
 import StudentLogoutOverlay from "@/components/student-logout-overlay";
 import "./student-portal.css";
 
-type Tab = "home" | "results" | "assignments" | "notes";
+type Tab = "home" | "results" | "assignments" | "notes" | "timetable" | "profile";
+type SectionKey = Tab | "notifications";
+type MobileNavKey = Extract<
+  SectionKey,
+  "home" | "results" | "timetable" | "notifications" | "profile"
+>;
+type NavIconName = SectionKey | "more";
+
+interface NavItem {
+  key: SectionKey;
+  label: string;
+  /** Items hidden from the bar first, then offered through the More menu. */
+  group?: "compact" | "overflow";
+}
+
+const MOBILE_NAV_ITEMS: { key: MobileNavKey; label: string }[] = [
+  { key: "home", label: "Home" },
+  { key: "results", label: "Results" },
+  { key: "timetable", label: "Timetable" },
+  { key: "notifications", label: "Notifications" },
+  { key: "profile", label: "Profile" },
+];
+
+const DESKTOP_NAV_ITEMS: NavItem[] = [
+  { key: "home", label: "Dashboard" },
+  { key: "results", label: "Results" },
+  { key: "timetable", label: "Timetable", group: "compact" },
+  { key: "assignments", label: "Assignments", group: "compact" },
+  { key: "notes", label: "Learning Materials", group: "overflow" },
+  { key: "notifications", label: "Notifications", group: "overflow" },
+  { key: "profile", label: "Profile", group: "overflow" },
+];
+
+// Fixed for the lifetime of the page so renders stay pure. Exam dates are days
+// apart, so this only decides which published exams count as upcoming.
+const PORTAL_LOADED_AT = Date.now();
+
+function NavIcon({ name }: { name: NavIconName }) {
+  const paths: Record<NavIconName, React.ReactNode> = {
+    home: (
+      <>
+        <path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="M9 21v-7h6v7" />
+      </>
+    ),
+    results: (
+      <>
+        <path d="M4 20V10" />
+        <path d="M10 20V4" />
+        <path d="M16 20v-7" />
+        <path d="M22 20H2" />
+      </>
+    ),
+    timetable: (
+      <>
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M3 10h18" />
+        <path d="M8 2v4" />
+        <path d="M16 2v4" />
+        <path d="M7 14h3" />
+        <path d="M14 14h3" />
+        <path d="M7 18h3" />
+        <path d="M14 18h3" />
+      </>
+    ),
+    assignments: (
+      <>
+        <rect x="5" y="4" width="14" height="18" rx="2" />
+        <path d="M9 4V2h6v2" />
+        <path d="m9 12 2 2 4-4" />
+        <path d="M9 17h6" />
+      </>
+    ),
+    notes: (
+      <>
+        <path d="M12 6c-2.2-1.6-4.7-2-8-2v14c3.3 0 5.8.4 8 2 2.2-1.6 4.7-2 8-2V4c-3.3 0-5.8.4-8 2Z" />
+        <path d="M12 6v14" />
+      </>
+    ),
+    notifications: (
+      <>
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </>
+    ),
+    profile: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
+    ),
+    more: (
+      <>
+        <circle cx="5" cy="12" r="1.6" />
+        <circle cx="12" cy="12" r="1.6" />
+        <circle cx="19" cy="12" r="1.6" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function NavButton({
+  item,
+  active,
+  pendingCount,
+  onClick,
+  inMenu = false,
+}: {
+  item: NavItem;
+  active: boolean;
+  pendingCount: number;
+  onClick: () => void;
+  inMenu?: boolean;
+}) {
+  const baseClass = inMenu ? "sp-nav-menu-item" : "sp-tab";
+  return (
+    <button
+      type="button"
+      className={`${baseClass}${active ? ` ${baseClass}--active` : ""}${
+        item.group ? ` ${baseClass}--${item.group}` : ""
+      }`}
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+    >
+      <span className="sp-tab-icon" aria-hidden="true">
+        <NavIcon name={item.key} />
+      </span>
+      <span className="sp-tab-label">{item.label}</span>
+      {item.key === "assignments" && pendingCount > 0 && (
+        <span className="sp-tab-badge">{pendingCount}</span>
+      )}
+    </button>
+  );
+}
 
 const HOLIDAY_MESSAGE =
   "🏖️ Uko likizo: soma kila siku, wasaidie wazazi nyumbani, epuka makundi mabaya, tumia simu kwa busara, jitunze kiafya na ujiandae kurudi shule kwa wakati. 📚 Na jiandae kwa opening test itakayoanza tarehe 11 January 2027. Likizo njema na salama!";
@@ -87,6 +236,10 @@ export default function StudentPortal() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("home");
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const bellRef = useRef<StudentNotificationBellHandle>(null);
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [assignmentFilter, setAssignmentFilter] = useState<"all" | "pending" | "done">("all");
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -210,6 +363,43 @@ export default function StudentPortal() {
     };
   }, [router]);
 
+  // Close the notification panel on any outside tap/click. The backdrop alone
+  // cannot cover the dashboard because the sticky topbar creates its own
+  // stacking context, so listen at document level instead.
+  useEffect(() => {
+    if (!notificationOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      if (
+        event.target.closest("[data-notification-root]") ||
+        event.target.closest('[data-mobile-nav="notifications"]')
+      ) {
+        return;
+      }
+      bellRef.current?.close();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [notificationOpen]);
+
+  // The desktop profile and More dropdowns close on any outside tap.
+  useEffect(() => {
+    if (!profileMenuOpen && !moreMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      if (
+        event.target.closest("[data-profile-menu]") ||
+        event.target.closest("[data-nav-more]")
+      ) {
+        return;
+      }
+      setProfileMenuOpen(false);
+      setMoreMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [profileMenuOpen, moreMenuOpen]);
+
   async function handleLogout() {
     if (loggingOut) return;
     setConfirmingLogout(false);
@@ -243,6 +433,38 @@ export default function StudentPortal() {
   const pendingAssignments = assignments.filter(
     (assignment) => assignment.submissionStatus === "not_done",
   );
+
+  const activeSection: SectionKey = notificationOpen ? "notifications" : tab;
+  const moreActive = DESKTOP_NAV_ITEMS.some(
+    (item) => item.group && item.key === activeSection,
+  );
+
+  function handleNav(key: SectionKey) {
+    setProfileMenuOpen(false);
+    setMoreMenuOpen(false);
+    if (key === "notifications") {
+      if (notificationOpen) bellRef.current?.close();
+      else bellRef.current?.open();
+      return;
+    }
+    setOpenAssignment(null);
+    setTab(key);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  const activeMobileSection: MobileNavKey =
+    activeSection === "results" ||
+    activeSection === "timetable" ||
+    activeSection === "profile" ||
+    activeSection === "notifications"
+      ? activeSection
+      : "home";
+
+  function handleMobileNav(key: MobileNavKey) {
+    handleNav(key);
+  }
 
   if (loading) {
     return (
@@ -336,77 +558,164 @@ export default function StudentPortal() {
         </div>
 
         <nav className="sp-tabs" aria-label="Portal sections">
-          <button
-            type="button"
-            className={tab === "home" && !openAssignment ? "sp-tab sp-tab--active" : "sp-tab"}
-            onClick={() => {
-              setOpenAssignment(null);
-              setTab("home");
-            }}
-          >
-            Dashboard
-          </button>
-          <button
-            type="button"
-            className={tab === "results" && !openAssignment ? "sp-tab sp-tab--active" : "sp-tab"}
-            onClick={() => {
-              setOpenAssignment(null);
-              setTab("results");
-            }}
-          >
-            Results
-          </button>
-          <button
-            type="button"
-            className={tab === "assignments" && !openAssignment ? "sp-tab sp-tab--active" : "sp-tab"}
-            onClick={() => {
-              setOpenAssignment(null);
-              setTab("assignments");
-            }}
-          >
-            Assignments
-            {pendingAssignments.length > 0 && (
-              <span className="sp-tab-badge">{pendingAssignments.length}</span>
+          {DESKTOP_NAV_ITEMS.map((item) => (
+            <NavButton
+              key={item.key}
+              item={item}
+              active={activeSection === item.key}
+              pendingCount={pendingAssignments.length}
+              onClick={() => handleNav(item.key)}
+            />
+          ))}
+
+          <div className="sp-nav-more" data-nav-more="">
+            <button
+              type="button"
+              className={`sp-tab sp-nav-more-trigger${moreActive ? " sp-tab--active" : ""}`}
+              aria-expanded={moreMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setMoreMenuOpen((value) => !value)}
+            >
+              <span className="sp-tab-icon" aria-hidden="true">
+                <NavIcon name="more" />
+              </span>
+              <span className="sp-tab-label">More</span>
+            </button>
+            {moreMenuOpen && (
+              <div className="sp-nav-more-menu" role="menu" aria-label="More sections">
+                {DESKTOP_NAV_ITEMS.filter((item) => item.group).map((item) => (
+                  <NavButton
+                    key={item.key}
+                    item={item}
+                    active={activeSection === item.key}
+                    pendingCount={pendingAssignments.length}
+                    onClick={() => handleNav(item.key)}
+                    inMenu
+                  />
+                ))}
+              </div>
             )}
-          </button>
-          <button
-            type="button"
-            className={tab === "notes" && !openAssignment ? "sp-tab sp-tab--active" : "sp-tab"}
-            onClick={() => {
-              setOpenAssignment(null);
-              setTab("notes");
-            }}
-          >
-            Notes
-          </button>
+          </div>
         </nav>
 
         <div className="sp-userbox">
-          <div className="sp-avatar">{initials.toUpperCase()}</div>
-          <div className="sp-userbox-text">
-            <strong>{fullName}</strong>
-            <span>{me.student.registrationNo}</span>
-          </div>
-          <div className="sp-userbox-actions">
-            <Link className="sp-link" href="/student/change-password">
-              Change password
-            </Link>
-            <button
-              type="button"
-              className="sp-link sp-link--danger"
-              onClick={() => setConfirmingLogout(true)}
-              disabled={loggingOut}
-            >
-              {loggingOut ? "Logging out…" : "Log out"}
-            </button>
-          </div>
           <StudentNotificationBell
+            ref={bellRef}
             studentId={me.student.id}
+            onOpenChange={(open) => {
+              setNotificationOpen(open);
+              if (open) {
+                setProfileMenuOpen(false);
+                setMoreMenuOpen(false);
+              }
+            }}
             onNavigate={(target) => {
               setOpenAssignment(null);
               setTab(target);
             }}
           />
+
+          <div className="sp-profile-menu" data-profile-menu="">
+            <button
+              type="button"
+              className="sp-profile-trigger"
+              aria-expanded={profileMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setProfileMenuOpen((value) => !value)}
+            >
+              <span className="sp-avatar">{initials.toUpperCase()}</span>
+              <span className="sp-userbox-text">
+                <strong>{fullName}</strong>
+                <span>{me.student.registrationNo}</span>
+              </span>
+              <svg
+                className="sp-profile-chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            {profileMenuOpen && (
+              <div className="sp-profile-dropdown" role="menu" aria-label="Student profile">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sp-profile-dropdown-link"
+                  onClick={() => handleNav("profile")}
+                >
+                  <span className="sp-tab-icon" aria-hidden="true">
+                    <NavIcon name="profile" />
+                  </span>
+                  My profile
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sp-profile-dropdown-link"
+                  onClick={() => handleNav("results")}
+                >
+                  <span className="sp-tab-icon" aria-hidden="true">
+                    <NavIcon name="results" />
+                  </span>
+                  My results
+                </button>
+                <Link
+                  role="menuitem"
+                  className="sp-profile-dropdown-link"
+                  href="/student/change-password"
+                  onClick={() => setProfileMenuOpen(false)}
+                >
+                  <span className="sp-tab-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect x="4" y="10" width="16" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  </span>
+                  Change password
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sp-profile-dropdown-link sp-profile-dropdown-link--danger"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    setConfirmingLogout(true);
+                  }}
+                  disabled={loggingOut}
+                >
+                  <span className="sp-tab-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M10 17l5-5-5-5" />
+                      <path d="M15 12H3" />
+                      <path d="M21 19V5a2 2 0 0 0-2-2h-6" />
+                    </svg>
+                  </span>
+                  {loggingOut ? "Logging out…" : "Log out"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -462,6 +771,35 @@ export default function StudentPortal() {
                   </div>
                 </section>
 
+                <div className="sp-mobile-quick" aria-label="Quick links">
+                  <button
+                    type="button"
+                    className="sp-mobile-quick-btn"
+                    onClick={() => setTab("assignments")}
+                  >
+                    <span className="sp-mobile-quick-icon" aria-hidden="true">✓</span>
+                    <span>
+                      <strong>Assignments</strong>
+                      <small>
+                        {pendingAssignments.length > 0
+                          ? `${pendingAssignments.length} to do`
+                          : "All done"}
+                      </small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="sp-mobile-quick-btn"
+                    onClick={() => setTab("notes")}
+                  >
+                    <span className="sp-mobile-quick-icon" aria-hidden="true">▤</span>
+                    <span>
+                      <strong>Study notes</strong>
+                      <small>Open your notes</small>
+                    </span>
+                  </button>
+                </div>
+
                 <section className="sp-stats">
                   <article className="sp-stat">
                     <span>Published exams</span>
@@ -494,37 +832,26 @@ export default function StudentPortal() {
                   </article>
                 </section>
 
+                <section className="sp-card sp-mobile-only">
+                  <div className="sp-section-head">
+                    <h2>Upcoming examinations</h2>
+                    <button
+                      type="button"
+                      className="sp-link"
+                      onClick={() => setTab("results")}
+                    >
+                      View results
+                    </button>
+                  </div>
+                  <MobileExamList exams={activeYearExams} />
+                </section>
+
                 <div className="sp-home-grid">
                   <section className="sp-card">
                     <div className="sp-section-head">
                       <h2>Your profile</h2>
                     </div>
-                    <dl className="sp-profile-grid">
-                      <div>
-                        <dt>Full name</dt>
-                        <dd>{fullName}</dd>
-                      </div>
-                      <div>
-                        <dt>Registration No.</dt>
-                        <dd>{me.student.registrationNo || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt>Class / Form</dt>
-                        <dd>{me.student.className || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt>Stream</dt>
-                        <dd>{me.student.streamName || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt>Gender</dt>
-                        <dd>{me.student.gender === "Male" ? "Male" : me.student.gender === "Female" ? "Female" : me.student.gender || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt>Phone</dt>
-                        <dd>{me.student.phone || "—"}</dd>
-                      </div>
-                    </dl>
+                    <ProfileDetails me={me} fullName={fullName} />
                   </section>
 
                   <section className="sp-card">
@@ -679,9 +1006,53 @@ export default function StudentPortal() {
             )}
 
             {tab === "notes" && <StudentNotesTab topics={noteTopics} />}
+
+            {tab === "timetable" && (
+              <MobileTimetableView
+                me={me}
+                exams={activeYearExams}
+                year={resultsActiveYear || currentYearId}
+                term={currentTerm}
+                onShowResults={() => setTab("results")}
+              />
+            )}
+
+            {tab === "profile" && (
+              <MobileProfileView
+                me={me}
+                fullName={fullName}
+                initials={initials}
+                loggingOut={loggingOut}
+                onLogout={() => setConfirmingLogout(true)}
+                onShowResults={() => setTab("results")}
+              />
+            )}
           </>
         )}
       </main>
+
+      <nav className="sp-bottom-nav" aria-label="Mobile sections">
+        {MOBILE_NAV_ITEMS.map((item) => {
+          const active = activeMobileSection === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={
+                active ? "sp-bottom-nav-item sp-bottom-nav-item--active" : "sp-bottom-nav-item"
+              }
+              aria-current={active ? "page" : undefined}
+              data-mobile-nav={item.key}
+              onClick={() => handleMobileNav(item.key)}
+            >
+              <span className="sp-bottom-nav-icon" aria-hidden="true">
+                <NavIcon name={item.key} />
+              </span>
+              <span className="sp-bottom-nav-label">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       <StudentConfirmDialog
         open={confirmingLogout}
@@ -694,6 +1065,203 @@ export default function StudentPortal() {
         onCancel={() => setConfirmingLogout(false)}
       />
       {loggingOut && <StudentLogoutOverlay />}
+    </div>
+  );
+}
+
+function ProfileDetails({ me, fullName }: { me: StudentMe; fullName: string }) {
+  return (
+    <dl className="sp-profile-grid">
+      <div>
+        <dt>Full name</dt>
+        <dd>{fullName}</dd>
+      </div>
+      <div>
+        <dt>Registration No.</dt>
+        <dd>{me.student.registrationNo || "—"}</dd>
+      </div>
+      <div>
+        <dt>Class / Form</dt>
+        <dd>{me.student.className || "—"}</dd>
+      </div>
+      <div>
+        <dt>Stream</dt>
+        <dd>{me.student.streamName || "—"}</dd>
+      </div>
+      <div>
+        <dt>Gender</dt>
+        <dd>
+          {me.student.gender === "Male"
+            ? "Male"
+            : me.student.gender === "Female"
+              ? "Female"
+              : me.student.gender || "—"}
+        </dd>
+      </div>
+      <div>
+        <dt>Phone</dt>
+        <dd>{me.student.phone || "—"}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function MobileExamList({ exams }: { exams: StudentExamResult[] }) {
+  const upcoming = exams.filter(
+    (exam) => new Date(exam.startDate).getTime() >= PORTAL_LOADED_AT - 24 * 60 * 60 * 1000,
+  );
+  const pool = upcoming.length > 0 ? upcoming : exams;
+  const list = [...pool]
+    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+    .slice(0, 4);
+
+  if (list.length === 0) {
+    return <p className="sp-muted">No examinations have been published yet.</p>;
+  }
+
+  return (
+    <ul className="sp-mobile-exam-list">
+      {list.map((exam) => (
+        <li key={exam.id} className="sp-mobile-exam-item">
+          <div className="sp-mobile-exam-date">
+            <strong>{new Date(exam.startDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</strong>
+            <span>{new Date(exam.startDate).getFullYear()}</span>
+          </div>
+          <div className="sp-mobile-exam-main">
+            <strong>{exam.name}</strong>
+            <span>
+              Term {exam.term} · {formatDate(exam.startDate)}
+              {exam.hasMarks && exam.average !== null ? ` · ${exam.average}%` : ""}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MobileTimetableView({
+  me,
+  exams,
+  year,
+  term,
+  onShowResults,
+}: {
+  me: StudentMe;
+  exams: StudentExamResult[];
+  year: string;
+  term: number;
+  onShowResults: () => void;
+}) {
+  return (
+    <div className="sp-stack sp-mobile-view">
+      <div className="sp-section-head">
+        <div>
+          <h1 className="sp-page-title">Timetable</h1>
+          <p className="sp-muted">
+            {me.student.className || "Class"} · {me.student.streamName || "Stream"} · {year} · Term {term}
+          </p>
+        </div>
+      </div>
+
+      <section className="sp-card">
+        <div className="sp-section-head">
+          <h2>Subjects this term</h2>
+          <span className="sp-chip">{me.subjects.length} subjects</span>
+        </div>
+        {me.subjects.length === 0 ? (
+          <p className="sp-muted">No subjects have been set for you yet.</p>
+        ) : (
+          <ul className="sp-mobile-subject-list">
+            {me.subjects.map((subject) => (
+              <li key={subject.id} className="sp-mobile-subject-item">
+                <div className="sp-mobile-subject-name">
+                  <strong>{subject.name}</strong>
+                  <span>{subject.code}</span>
+                </div>
+                <p className="sp-muted">
+                  {subject.teachers.length === 0
+                    ? "No teacher assigned"
+                    : subject.teachers.map((teacher) => teacher.name).join(", ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="sp-card">
+        <div className="sp-section-head">
+          <div>
+            <h2>Exam schedule</h2>
+            <p className="sp-muted">Published exam dates for your class.</p>
+          </div>
+          <button type="button" className="sp-link" onClick={onShowResults}>
+            Results
+          </button>
+        </div>
+        <MobileExamList exams={exams} />
+      </section>
+    </div>
+  );
+}
+
+function MobileProfileView({
+  me,
+  fullName,
+  initials,
+  loggingOut,
+  onLogout,
+  onShowResults,
+}: {
+  me: StudentMe;
+  fullName: string;
+  initials: string;
+  loggingOut: boolean;
+  onLogout: () => void;
+  onShowResults: () => void;
+}) {
+  return (
+    <div className="sp-stack sp-mobile-view">
+      <section className="sp-card sp-mobile-profile-head">
+        <div className="sp-avatar sp-avatar--large">{initials.toUpperCase()}</div>
+        <div>
+          <h1 className="sp-page-title">{fullName || "Student"}</h1>
+          <p className="sp-muted">{me.student.registrationNo}</p>
+          <span className="sp-chip">
+            {me.student.className || "Class"} · {me.student.streamName || "Stream"}
+          </span>
+        </div>
+      </section>
+
+      <section className="sp-card">
+        <div className="sp-section-head">
+          <h2>My details</h2>
+        </div>
+        <ProfileDetails me={me} fullName={fullName} />
+      </section>
+
+      <section className="sp-card">
+        <div className="sp-section-head">
+          <h2>Account</h2>
+        </div>
+        <div className="sp-mobile-profile-actions">
+          <button type="button" className="sp-btn sp-btn--primary" onClick={onShowResults}>
+            View my results
+          </button>
+          <Link className="sp-btn" href="/student/change-password">
+            Change password
+          </Link>
+          <button
+            type="button"
+            className="sp-btn sp-btn--danger"
+            onClick={onLogout}
+            disabled={loggingOut}
+          >
+            {loggingOut ? "Logging out…" : "Log out"}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

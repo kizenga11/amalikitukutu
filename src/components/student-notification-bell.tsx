@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
 import { Spinner } from "@/components/loading";
 import { fetchStudentNotifications } from "@/lib/student-portal-api";
 import {
@@ -18,6 +25,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SEEN_PREFIX = "amali.student.notifications.seen.";
 
 type Filter = "all" | "assignments" | "notes";
+
+export interface StudentNotificationBellHandle {
+  open: () => void;
+  close: () => void;
+}
+
+interface StudentNotificationBellProps {
+  studentId: string;
+  onNavigate: (target: StudentNotificationTarget, notification?: StudentNotification) => void;
+  onOpenChange?: (open: boolean) => void;
+}
 
 function readSeen(studentId: string): string | null {
   try {
@@ -147,13 +165,10 @@ function NotificationRow({
   );
 }
 
-export default function StudentNotificationBell({
-  studentId,
-  onNavigate,
-}: {
-  studentId: string;
-  onNavigate: (target: StudentNotificationTarget, notification?: StudentNotification) => void;
-}) {
+const StudentNotificationBell = forwardRef<
+  StudentNotificationBellHandle,
+  StudentNotificationBellProps
+>(function StudentNotificationBell({ studentId, onNavigate, onOpenChange }, ref) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<StudentNotificationsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -231,23 +246,34 @@ export default function StudentNotificationBell({
     writeSeen(studentId, data.generatedAt);
   }
 
-  function closePanel() {
+  const openPanel = useCallback(() => {
+    if (data) {
+      setHighlightIds(new Set(unreadIds));
+      setSeenAt(data.generatedAt);
+      writeSeen(studentId, data.generatedAt);
+    }
+    setOpen(true);
+    onOpenChange?.(true);
+  }, [data, unreadIds, studentId, onOpenChange]);
+
+  const closePanel = useCallback(() => {
     setOpen(false);
     setHighlightIds(new Set());
-  }
+    onOpenChange?.(false);
+  }, [onOpenChange]);
 
-  function togglePanel() {
-    if (!open) {
-      if (data) {
-        setHighlightIds(new Set(unreadIds));
-        setSeenAt(data.generatedAt);
-        writeSeen(studentId, data.generatedAt);
-      }
-      setOpen(true);
-      return;
-    }
-    closePanel();
-  }
+  const togglePanel = useCallback(() => {
+    if (open) closePanel();
+    else openPanel();
+  }, [open, closePanel, openPanel]);
+
+  // The student portal's mobile bottom nav drives this same bell instead of
+  // mounting a second notification component.
+  useImperativeHandle(
+    ref,
+    () => ({ open: openPanel, close: closePanel }),
+    [openPanel, closePanel],
+  );
 
   function openNotification(notification: StudentNotification) {
     closePanel();
@@ -261,13 +287,13 @@ export default function StudentNotificationBell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, closePanel]);
 
   const summary = data?.summary;
   const nowIso = data?.generatedAt ?? new Date(0).toISOString();
 
   return (
-    <div className="notif-wrap">
+    <div className="notif-wrap" data-notification-root="">
       <button
         type="button"
         className={`icon-btn notif-trigger${open ? " notif-trigger--open" : ""}`}
@@ -432,4 +458,6 @@ export default function StudentNotificationBell({
       )}
     </div>
   );
-}
+});
+
+export default StudentNotificationBell;

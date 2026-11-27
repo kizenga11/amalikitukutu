@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { loadActiveYearId, yearRange } from "@/lib/active-year";
+import { examYearOf, loadActiveYearId } from "@/lib/active-year";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -16,29 +16,39 @@ const admin: SupabaseClient = createClient(supabaseUrl, serviceRoleKey, {
 export async function GET() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
-  const year = await loadActiveYearId(admin);
-  const { start, end } = yearRange(year);
+  const activeYear = await loadActiveYearId(admin);
+
   let result;
   try {
+    // Return every published exam, including previous academic years. The
+    // browser groups them by year so old results stay reachable when the
+    // school moves to a new academic year.
     result = await admin
       .from("exams")
       .select("id, name, start_date, end_date")
       .eq("status", "published")
-      .gte("start_date", start)
-      .lt("start_date", end)
       .order("start_date", { ascending: false })
       .abortSignal(controller.signal);
   } catch {
     clearTimeout(timeout);
-    return NextResponse.json({ exams: [] }, { status: 200 });
+    return NextResponse.json({ exams: [], years: [], activeYear }, { status: 200 });
   }
   clearTimeout(timeout);
 
   const { data, error } = result;
 
   if (error) {
-    return NextResponse.json({ exams: [] }, { status: 200 });
+    return NextResponse.json({ exams: [], years: [], activeYear }, { status: 200 });
   }
 
-  return NextResponse.json({ exams: data ?? [] });
+  const exams = (data ?? []).map((exam) => ({
+    ...exam,
+    academic_year: examYearOf(exam.start_date),
+  }));
+
+  const years = Array.from(new Set(exams.map((exam) => exam.academic_year)))
+    .filter((year) => /^\d{4}$/.test(year))
+    .sort((a, b) => b.localeCompare(a));
+
+  return NextResponse.json({ exams, years, activeYear });
 }

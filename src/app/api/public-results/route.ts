@@ -11,11 +11,7 @@ import {
   type CompetencyThreshold,
   type ClassStudentsInput,
 } from "@/lib/grading";
-import {
-  examYearOf,
-  loadActiveYearId,
-  studentsForExamYearFilter,
-} from "@/lib/active-year";
+import { examYearOf, studentsForExamYearFilter } from "@/lib/active-year";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -89,14 +85,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Results are not published yet" }, { status: 404 });
   }
 
-  const activeYear = await loadActiveYearId(admin);
+  // Published exams stay viewable after the school moves to a new academic
+  // year. Student rosters and subject links are filtered using the exam's own
+  // year, so historical results keep the correct cohort and subjects.
   const examYear = examYearOf(exam.start_date);
-  if (examYear !== activeYear) {
-    return NextResponse.json(
-      { error: "Results for this exam are not available in the current academic year." },
-      { status: 404 },
-    );
-  }
 
   const [classRels, subjectRels] = await Promise.all([
     admin.from("exam_classes").select("class_id, class:school_classes(name)").eq("exam_id", examId),
@@ -273,6 +265,7 @@ export async function GET(request: Request) {
       name: exam.name,
       start_date: exam.start_date,
       end_date: exam.end_date,
+      academic_year: examYear,
     },
     students,
     generatedAt: new Date().toISOString(),

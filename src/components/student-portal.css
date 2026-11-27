@@ -975,16 +975,19 @@
 
 .sp-assignment-title {
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .sp-assignment-title h2 {
   margin: 0 0 0.2rem;
   font-size: 1.25rem;
+  overflow-wrap: anywhere;
 }
 
 .sp-assignment-title p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .sp-assignment-meta {
@@ -999,6 +1002,11 @@
   color: var(--muted);
 }
 
+.sp-assignment-meta > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sp-assignment-meta strong {
   color: var(--ink);
 }
@@ -1011,6 +1019,7 @@
 .sp-instructions p {
   margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 0.88rem;
   line-height: 1.6;
   color: var(--muted);
@@ -1021,6 +1030,8 @@
   align-items: center;
   gap: 0.4rem;
   align-self: flex-start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0.5rem 0.75rem;
   border-radius: 8px;
   border: 1px dashed var(--table-border);
@@ -1119,7 +1130,14 @@
 
 .sp-question-head h3 {
   margin: 0;
+  min-width: 0;
   font-size: 0.98rem;
+  overflow-wrap: anywhere;
+}
+
+.sp-question-head .sp-chip {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sp-question-prompt {
@@ -1140,6 +1158,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1292,6 +1312,11 @@
   border-radius: 4px;
   background: rgba(27, 67, 50, 0.08);
   font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+
+.sp-help-steps li {
+  overflow-wrap: anywhere;
 }
 
 .sp-help .sp-help-note {
@@ -1363,12 +1388,16 @@
   align-items: center;
   gap: 0.8rem;
   flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 0.84rem;
 }
 
 .sp-attachment-current a {
   color: var(--primary);
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sp-file {
@@ -2083,6 +2112,7 @@
 .sp-mcq-items-instruction {
   margin: 0 0 0.625rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.6;
 }
 
@@ -2171,8 +2201,16 @@
 
 .sp-structured-part {
   min-width: 0;
+  overflow-wrap: anywhere;
   margin-left: calc(var(--sp-depth, 0) * 16px);
   margin-bottom: 0.625rem;
+}
+
+/* Keep every label / prompt inside its column on narrow phones. */
+.sp-matching-row > *,
+.sp-mcq-item-body > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* -------------------------- Notes viewer -------------------------- */
@@ -2546,5 +2584,847 @@
 
   .sp-answer-mode-btn {
     padding: 0.4rem 0.3rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Mobile bottom navigation layout
+   Scoped to phones so the tablet/desktop portal keeps its existing
+   header tabs and two-column dashboard exactly as before.
+   ------------------------------------------------------------------ */
+
+.sp-bottom-nav,
+.sp-mobile-quick,
+.sp-mobile-only {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sp-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .sp-topbar {
+    position: sticky;
+    z-index: 30;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+    padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem;
+  }
+
+  .sp-tabs {
+    display: none;
+  }
+
+  .sp-brand {
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .sp-brand img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .sp-brand div {
+    display: flex;
+    min-width: 0;
+  }
+
+  .sp-brand strong {
+    max-width: 8.5rem;
+    overflow: hidden;
+    font-size: 0.76rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sp-brand span {
+    display: none;
+  }
+
+  .sp-userbox {
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
+  .sp-userbox-actions {
+    display: none;
+  }
+
+  .sp-avatar {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+
+  .sp-topbar .notif-wrap {
+    flex: 0 0 auto;
+  }
+
+  .sp-topbar .notif-trigger {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+  }
+
+  .sp-topbar .notif-trigger .icon {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .sp-topbar .notif-panel {
+    top: calc(100% + 0.35rem);
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-height: calc(100vh - 5.5rem);
+    max-height: calc(100dvh - 5.5rem);
+  }
+
+  .sp-main {
+    width: 100%;
+    max-width: 100%;
+    gap: 0.75rem;
+    padding: 0.85rem 0.8rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sp-stack {
+    gap: 0.75rem;
+  }
+
+  .sp-card {
+    padding: 1rem;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(27, 67, 50, 0.06);
+  }
+
+  .sp-marquee {
+    padding: 0.5rem 0;
+    border-radius: 10px;
+    font-size: 0.75rem;
+  }
+
+  .sp-hero {
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 16px;
+  }
+
+  .sp-hero-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 0.95rem;
+  }
+
+  .sp-hero-body h1 {
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+
+  .sp-hero-body p {
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .sp-hero-actions {
+    gap: 0.5rem;
+  }
+
+  .sp-hero-actions .sp-btn {
+    min-height: 42px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.76rem;
+  }
+
+  .sp-mobile-quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .sp-mobile-quick-btn {
+    min-width: 0;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    text-align: left;
+    font: inherit;
+    box-shadow: 0 2px 10px rgba(27, 67, 50, 0.05);
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+
+  .sp-mobile-quick-btn:active {
+    transform: scale(0.98);
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .sp-mobile-quick-icon {
+    flex: 0 0 auto;
+    width: 1.9rem;
+    height: 1.9rem;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .sp-mobile-quick-btn > span:last-child {
+    min-width: 0;
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .sp-mobile-quick-btn strong {
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+
+  .sp-mobile-quick-btn small {
+    color: var(--faint);
+    font-size: 0.66rem;
+    line-height: 1.25;
+  }
+
+  .sp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .sp-stat {
+    min-width: 0;
+    padding: 0.7rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(27, 67, 50, 0.05);
+  }
+
+  .sp-stat span {
+    font-size: 0.68rem;
+    line-height: 1.25;
+  }
+
+  .sp-stat strong {
+    font-size: 1.25rem;
+  }
+
+  .sp-stat small {
+    font-size: 0.64rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-stat:last-child {
+    grid-column: auto;
+  }
+
+  .sp-mobile-only {
+    display: block;
+  }
+
+  .sp-mobile-exam-list,
+  .sp-mobile-subject-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .sp-mobile-exam-item,
+  .sp-mobile-subject-item {
+    min-width: 0;
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--page);
+  }
+
+  .sp-mobile-exam-date {
+    flex: 0 0 auto;
+    width: 2.6rem;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    border-radius: 9px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    line-height: 1.1;
+  }
+
+  .sp-mobile-exam-date strong {
+    font-size: 0.72rem;
+  }
+
+  .sp-mobile-exam-date span {
+    font-size: 0.62rem;
+  }
+
+  .sp-mobile-exam-main,
+  .sp-mobile-subject-name {
+    min-width: 0;
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .sp-mobile-exam-main strong,
+  .sp-mobile-subject-name strong {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-exam-main span,
+  .sp-mobile-subject-name span {
+    color: var(--faint);
+    font-size: 0.68rem;
+    line-height: 1.35;
+  }
+
+  .sp-mobile-subject-item p {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-profile-head {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .sp-avatar--large {
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: 0 0 auto;
+    font-size: 1.05rem;
+  }
+
+  .sp-mobile-profile-head h1 {
+    margin: 0;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-profile-head p {
+    margin: 0.15rem 0 0.45rem;
+  }
+
+  .sp-mobile-profile-actions {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .sp-mobile-profile-actions .sp-btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .sp-chart {
+    overflow: hidden;
+  }
+
+  .sp-chart svg {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .sp-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0.3rem 0.2rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -6px 20px rgba(24, 24, 27, 0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .sp-bottom-nav-item {
+    position: relative;
+    min-width: 0;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.3rem 0.12rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+  }
+
+  .sp-bottom-nav-item:active {
+    transform: scale(0.95);
+  }
+
+  .sp-bottom-nav-icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    display: grid;
+    place-items: center;
+  }
+
+  .sp-bottom-nav-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .sp-bottom-nav-label {
+    max-width: 100%;
+    font-size: 0.54rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-bottom-nav-item--active {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .sp-bottom-nav-item--active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 1.6rem;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--primary);
+  }
+}
+
+@media (max-width: 360px) {
+  .sp-bottom-nav-label {
+    font-size: 0.52rem;
+  }
+
+  .sp-brand strong {
+    max-width: 7.5rem;
+    font-size: 0.72rem;
+  }
+
+  .sp-stat {
+    padding: 0.6rem;
+  }
+
+  .sp-stat strong {
+    font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-mobile-quick-btn,
+  .sp-bottom-nav-item {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Desktop / laptop horizontal top navigation
+   The student portal has no sidebar at any width. On phones the bar and
+   these dropdowns stay hidden; the fixed bottom nav remains the only
+   navigation system there.
+   ------------------------------------------------------------------ */
+
+.sp-nav-more,
+.sp-profile-dropdown {
+  display: none;
+}
+
+@media (min-width: 641px) {
+  .sp-topbar {
+    flex-wrap: nowrap;
+    gap: clamp(0.75rem, 1.6vw, 1.6rem);
+    padding: 0.6rem clamp(1rem, 3vw, 2rem);
+  }
+
+  .sp-tabs {
+    order: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .sp-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  }
+
+  .sp-tab:active {
+    transform: scale(0.97);
+  }
+
+  .sp-tab-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+  }
+
+  .sp-tab-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .sp-tab-badge {
+    margin-left: 0.1rem;
+  }
+
+  .sp-tab--active,
+  .sp-tab--active:hover {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(27, 67, 50, 0.18);
+  }
+
+  .sp-nav-more {
+    position: relative;
+    display: none;
+    flex: 0 0 auto;
+  }
+
+  .sp-nav-more-trigger {
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--muted);
+  }
+
+  .sp-nav-more-trigger:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .sp-nav-more-menu,
+  .sp-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 0.55rem);
+    right: 0;
+    z-index: 45;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 14rem;
+    padding: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: 0 14px 36px rgba(24, 24, 27, 0.14);
+  }
+
+  .sp-nav-menu-item,
+  .sp-profile-dropdown-link {
+    width: 100%;
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+
+  .sp-nav-menu-item:hover,
+  .sp-profile-dropdown-link:hover:not(:disabled) {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .sp-nav-menu-item--active {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .sp-nav-menu-item .sp-tab-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .sp-nav-menu-item--compact {
+    display: none;
+  }
+
+  .sp-userbox {
+    order: 0;
+    gap: 0.6rem;
+  }
+
+  .sp-userbox > .notif-wrap {
+    order: 1;
+  }
+
+  .sp-profile-menu {
+    position: relative;
+    order: 2;
+    flex: 0 0 auto;
+  }
+
+  .sp-profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+
+  .sp-profile-trigger:hover,
+  .sp-profile-trigger[aria-expanded="true"] {
+    border-color: var(--line);
+    background: var(--page);
+  }
+
+  .sp-profile-trigger .sp-userbox-text {
+    max-width: 9rem;
+  }
+
+  .sp-profile-trigger .sp-userbox-text strong,
+  .sp-profile-trigger .sp-userbox-text span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sp-profile-chevron {
+    width: 0.85rem;
+    height: 0.85rem;
+    flex: 0 0 auto;
+    color: var(--faint);
+  }
+
+  .sp-profile-dropdown-link--danger {
+    color: #b91c1c;
+  }
+
+  .sp-profile-dropdown-link--danger:hover:not(:disabled) {
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  .sp-profile-dropdown-link:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  /* The timetable/profile panels are shared with mobile, but they need their
+     own list styling when reached from the desktop top nav. */
+  .sp-mobile-view {
+    max-width: 980px;
+  }
+
+  .sp-mobile-exam-list,
+  .sp-mobile-subject-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .sp-mobile-exam-item,
+  .sp-mobile-subject-item {
+    min-width: 0;
+    display: flex;
+    gap: 0.85rem;
+    padding: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--page);
+  }
+
+  .sp-mobile-exam-date {
+    flex: 0 0 auto;
+    width: 3rem;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    line-height: 1.1;
+  }
+
+  .sp-mobile-exam-date strong {
+    font-size: 0.8rem;
+  }
+
+  .sp-mobile-exam-date span {
+    font-size: 0.7rem;
+  }
+
+  .sp-mobile-exam-main,
+  .sp-mobile-subject-name {
+    min-width: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .sp-mobile-exam-main strong,
+  .sp-mobile-subject-name strong {
+    font-size: 0.9rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-exam-main span,
+  .sp-mobile-subject-name span {
+    color: var(--faint);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .sp-mobile-subject-item p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-profile-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .sp-avatar--large {
+    width: 3.75rem;
+    height: 3.75rem;
+    flex: 0 0 auto;
+    font-size: 1.2rem;
+  }
+
+  .sp-mobile-profile-head h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-mobile-profile-head p {
+    margin: 0.25rem 0 0.5rem;
+  }
+
+  .sp-mobile-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .sp-mobile-profile-actions .sp-btn {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1480px) {
+  .sp-tab--overflow {
+    display: none;
+  }
+
+  .sp-nav-more {
+    display: block;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .sp-tab--compact,
+  .sp-userbox-text,
+  .sp-profile-chevron,
+  .sp-brand span {
+    display: none;
+  }
+
+  .sp-nav-menu-item--compact {
+    display: flex;
+  }
+
+  .sp-brand strong {
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 760px) {
+  .sp-brand strong {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sp-userbox > .notif-wrap {
+    order: 2;
+  }
+
+  .sp-profile-menu {
+    order: 1;
+  }
+
+  .sp-profile-trigger {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .sp-profile-chevron,
+  .sp-profile-dropdown {
+    display: none;
   }
 }

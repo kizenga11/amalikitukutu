@@ -133,6 +133,7 @@ interface PublicExam {
   name: string;
   start_date: string;
   end_date: string;
+  academic_year: string;
 }
 
 function formatDateRange(start: string, end: string): string {
@@ -194,6 +195,9 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [exams, setExams] = useState<PublicExam[]>([]);
+  const [academicYears, setAcademicYears] = useState<string[]>([]);
+  const [activeYear, setActiveYear] = useState("");
+  const [selectedYear, setSelectedYear] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -216,8 +220,27 @@ export default function Home() {
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     fetch("/api/public-exams", { signal: controller.signal })
       .then((res) => res.json())
-      .then((data) => setExams(Array.isArray(data.exams) ? data.exams : []))
-      .catch(() => setExams([]))
+      .then((data: { exams?: PublicExam[]; years?: string[]; activeYear?: string }) => {
+        const list = Array.isArray(data.exams) ? data.exams : [];
+        const active = data.activeYear ?? "";
+        const yearSet = new Set<string>(
+          Array.isArray(data.years) && data.years.length > 0
+            ? data.years
+            : list.map((exam) => exam.academic_year),
+        );
+        if (active) yearSet.add(active);
+        const years = Array.from(yearSet)
+          .filter((year) => /^\d{4}$/.test(year))
+          .sort((a, b) => b.localeCompare(a));
+        setExams(list);
+        setAcademicYears(years);
+        setActiveYear(active);
+        setSelectedYear(active || years[0] || "");
+      })
+      .catch(() => {
+        setExams([]);
+        setAcademicYears([]);
+      })
       .finally(() => window.clearTimeout(timeout));
     return () => {
       controller.abort();
@@ -251,6 +274,7 @@ export default function Home() {
   }
 
   const announcement = latestExamAnnouncement(exams);
+  const yearExams = exams.filter((exam) => exam.academic_year === selectedYear);
 
   if (loading) {
     return (
@@ -446,7 +470,7 @@ export default function Home() {
                 <div className="date-badge">{formatDateRange(announcement.start_date, announcement.end_date)}</div>
                 <h3>{announcement.name}</h3>
                 <p>Matokeo ya mtihani huu yamechapishwa. Bonyeza Angalia Matokeo kuona matokeo kamili.</p>
-                <a href={`/results?exam=${announcement.id}`} className="btn btn-sm">Angalia Matokeo</a>
+                <a href={`/results?exam=${announcement.id}&year=${announcement.academic_year}`} className="btn btn-sm">Angalia Matokeo</a>
               </div>
             ) : (
               <div className="card"><p>No announcements available at the moment.</p></div>
@@ -474,13 +498,33 @@ export default function Home() {
 
       <section className="results-section" id="results">
         <div className="results-container">
-          <div className="results-header">
+          <div className="results-header results-header--filtered">
             <h2 className="results-title">Matokeo ya Mitihani</h2>
             <p className="results-subtitle">Tafuta jina la mwanafunzi na uone matokeo yake ya mtihani husika bila kuingia</p>
           </div>
+          <div className="results-search-wrap">
+            <label className="res-select-label" htmlFor="landing-results-year">Mwaka wa masomo</label>
+            <select
+              id="landing-results-year"
+              className="results-exam-select"
+              value={selectedYear}
+              onChange={(event) => setSelectedYear(event.target.value)}
+              disabled={academicYears.length === 0}
+            >
+              {academicYears.length === 0 ? (
+                <option value="">Hakuna mitihani iliyochapishwa</option>
+              ) : (
+                academicYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year}{year === activeYear ? " (ya sasa)" : ""}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
           <div className="results-grid">
-            {exams.length > 0 ? (
-              exams.map((exam) => (
+            {yearExams.length > 0 ? (
+              yearExams.map((exam) => (
                 <div key={exam.id} className="result-card">
                   <div className="card-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -493,10 +537,10 @@ export default function Home() {
                   </div>
                   <div className="card-content">
                     <h3>{exam.name}</h3>
-                    <p>Mtihani wa Shule</p>
+                    <p>Mtihani wa Shule · {exam.academic_year}</p>
                     <span className="exam-date">{formatDateRange(exam.start_date, exam.end_date)}</span>
                   </div>
-                  <a href={`/results?exam=${exam.id}`} className="btn-view">
+                  <a href={`/results?exam=${exam.id}&year=${exam.academic_year}`} className="btn-view">
                     Angalia Matokeo
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="5" y1="12" x2="19" y2="12" />

@@ -9,6 +9,7 @@ interface PublicExam {
   name: string;
   start_date: string;
   end_date: string;
+  academic_year: string;
 }
 
 interface PublicSubject {
@@ -70,6 +71,9 @@ function registrationNumber(student: PublicStudent): string {
 function ResultsView() {
   const searchParams = useSearchParams();
   const [exams, setExams] = useState<PublicExam[]>([]);
+  const [academicYears, setAcademicYears] = useState<string[]>([]);
+  const [activeYear, setActiveYear] = useState("");
+  const [selectedYear, setSelectedYear] = useState("");
   const [selectedExamId, setSelectedExamId] = useState("");
   const [data, setData] = useState<ResultsPayload | null>(null);
   const [loadingList, setLoadingList] = useState(true);
@@ -83,11 +87,37 @@ function ResultsView() {
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     fetch("/api/public-exams", { signal: controller.signal })
       .then((res) => res.json())
-      .then((payload: { exams: PublicExam[] }) => {
+      .then((payload: { exams?: PublicExam[]; years?: string[]; activeYear?: string }) => {
         const list = Array.isArray(payload.exams) ? payload.exams : [];
+        const active = payload.activeYear ?? "";
+        const yearSet = new Set<string>(
+          Array.isArray(payload.years) && payload.years.length > 0
+            ? payload.years
+            : list.map((exam) => exam.academic_year),
+        );
+        if (active) yearSet.add(active);
+        const years = Array.from(yearSet)
+          .filter((year) => /^\d{4}$/.test(year))
+          .sort((a, b) => b.localeCompare(a));
+
+        const requestedExamId = searchParams.get("exam") ?? "";
+        const requestedExam = list.find((exam) => exam.id === requestedExamId);
+        const requestedYear = searchParams.get("year") ?? "";
+        const initialYear =
+          requestedYear && years.includes(requestedYear)
+            ? requestedYear
+            : requestedExam?.academic_year || active || years[0] || "";
+        const initialExams = list.filter((exam) => exam.academic_year === initialYear);
+        const initialExamId =
+          requestedExam && requestedExam.academic_year === initialYear
+            ? requestedExam.id
+            : initialExams[0]?.id ?? "";
+
         setExams(list);
-        const initial = searchParams.get("exam") ?? "";
-        setSelectedExamId(initial || list[0]?.id || "");
+        setAcademicYears(years);
+        setActiveYear(active);
+        setSelectedYear(initialYear);
+        setSelectedExamId(initialExamId);
       })
       .catch(() => setError("Could not load exams."))
       .finally(() => {
@@ -136,17 +166,48 @@ function ResultsView() {
     };
   }, [selectedExamId, search]);
 
-  const selectExam = useCallback((examId: string) => {
-    setSelectedExamId(examId);
-    if (!examId) {
+  const yearExams = useMemo(
+    () => exams.filter((exam) => exam.academic_year === selectedYear),
+    [exams, selectedYear],
+  );
+
+  const selectExam = useCallback(
+    (examId: string) => {
+      const exam = exams.find((item) => item.id === examId);
+      setSelectedExamId(examId);
+      if (exam) setSelectedYear(exam.academic_year);
+      if (!examId) {
+        setData(null);
+        setSelectedStudentId("");
+      }
+      const url = new URL(window.location.href);
+      if (exam) {
+        url.searchParams.set("year", exam.academic_year);
+        url.searchParams.set("exam", examId);
+      } else {
+        url.searchParams.delete("exam");
+      }
+      window.history.replaceState({}, "", url.toString());
+    },
+    [exams],
+  );
+
+  const changeYear = useCallback(
+    (year: string) => {
+      const firstExamId = exams.find((exam) => exam.academic_year === year)?.id ?? "";
+      setSelectedYear(year);
+      setSelectedExamId(firstExamId);
       setData(null);
       setSelectedStudentId("");
-    }
-    const url = new URL(window.location.href);
-    if (examId) url.searchParams.set("exam", examId);
-    else url.searchParams.delete("exam");
-    window.history.replaceState({}, "", url.toString());
-  }, []);
+      setError("");
+      const url = new URL(window.location.href);
+      url.searchParams.set("year", year);
+      if (firstExamId) url.searchParams.set("exam", firstExamId);
+      else url.searchParams.delete("exam");
+      window.history.replaceState({}, "", url.toString());
+    },
+    [exams],
+  );
 
   const filtered = useMemo(() => data?.students ?? [], [data]);
 
@@ -181,19 +242,55 @@ function ResultsView() {
         <div className="results-container">
           <div className="results-header">
             <h2 className="results-title">Matokeo ya Mitihani</h2>
-            <p className="results-subtitle">Tafuta kwa namba ya usajili ya mwanafunzi kisha bonyeza kuona matokeo yake. Kama kuna mitihani mingi, chagua mtihani.</p>
+            <p className="results-subtitle">Chagua mwaka wa masomo na mtihani, kisha tafuta kwa namba ya usajili ya mwanafunzi.</p>
           </div>
 
-          <div className="results-search-wrap">
-            <label className="res-select-label">Mtihani</label>
-            <select
-              className="results-exam-select"
-              value={selectedExamId}
-              onChange={(event) => selectExam(event.target.value)}
-              disabled={loadingList || exams.length === 0}
-            >
-              {loadingList ? <option>Loading exams…</option> : exams.length === 0 ? <option value="">Hakuna mitihani iliyochapishwa</option> : exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.name} ({formatDateRange(exam.start_date, exam.end_date)})</option>)}
-            </select>
+          <div className="results-filters">
+            <div className="results-search-wrap">
+              <label className="res-select-label" htmlFor="public-results-year">Mwaka wa masomo</label>
+              <select
+                id="public-results-year"
+                className="results-exam-select"
+                value={selectedYear}
+                onChange={(event) => changeYear(event.target.value)}
+                disabled={loadingList || academicYears.length === 0}
+              >
+                {loadingList ? (
+                  <option>Inapakia miaka…</option>
+                ) : academicYears.length === 0 ? (
+                  <option value="">Hakuna mitihani iliyochapishwa</option>
+                ) : (
+                  academicYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year}{year === activeYear ? " (ya sasa)" : ""}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div className="results-search-wrap">
+              <label className="res-select-label" htmlFor="public-results-exam">Mtihani</label>
+              <select
+                id="public-results-exam"
+                className="results-exam-select"
+                value={selectedExamId}
+                onChange={(event) => selectExam(event.target.value)}
+                disabled={loadingList || yearExams.length === 0}
+              >
+                {loadingList ? (
+                  <option>Inapakia mitihani…</option>
+                ) : yearExams.length === 0 ? (
+                  <option value="">Hakuna mitihani kwa mwaka huu</option>
+                ) : (
+                  yearExams.map((exam) => (
+                    <option key={exam.id} value={exam.id}>
+                      {exam.name} ({formatDateRange(exam.start_date, exam.end_date)})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
 
           <div className="results-search-box">
