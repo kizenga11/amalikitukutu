@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import ChristmasGreeting from "@/components/christmas-greeting";
+import GreetingComments from "@/components/greeting-comments";
 import WhatsAppShareButton from "@/components/whatsapp-share-button";
 import { siteUrl } from "@/lib/site-url";
 
@@ -73,6 +74,8 @@ export default function SalamuPage() {
         <div className="container salamu-actions">
           <WhatsAppShareButton />
         </div>
+
+        <GreetingComments />
       </main>
 
       <footer className="footer salamu-footer">
