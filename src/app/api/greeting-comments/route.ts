@@ -103,7 +103,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Ombi halali linahitajika." }, { status: 400 });
   }
 
-  const authorName = cleanText(body.authorName, 80);
+  // Comments are anonymous: no name is collected or displayed.
+  const authorName = "Mwanajamii";
   const message = cleanText(body.message, 600);
   const emoji = validEmoji(body.emoji) ? body.emoji : "🎄";
   const clientId = body.clientId;
@@ -111,9 +112,6 @@ export async function POST(request: NextRequest) {
 
   if (!validClientId(clientId)) {
     return NextResponse.json({ error: "Kitambulisho cha kifaa hakijapatikana." }, { status: 400 });
-  }
-  if (authorName.length < 2 || authorName.length > 80) {
-    return NextResponse.json({ error: "Andika jina lako (herufi 2 hadi 80)." }, { status: 400 });
   }
   if (message.length < 1 || message.length > 600) {
     return NextResponse.json({ error: "Andika ujumbe mfupi (hadi herufi 600)." }, { status: 400 });

@@ -9,7 +9,6 @@ import {
 } from "@/lib/greeting-comments";
 
 const CLIENT_ID_KEY = "ak_greeting_client_id";
-const AUTHOR_NAME_KEY = "ak_greeting_author_name";
 
 function makeClientId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -31,53 +30,34 @@ function relativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString("sw-TZ", { day: "numeric", month: "short", year: "numeric" });
 }
 
-const AVATAR_COLORS = ["#1b4332", "#2d6a4f", "#8b5e34", "#9a6700", "#3f6212", "#1d4ed8", "#7c3aed"];
-
-function avatarColor(name: string): string {
-  let sum = 0;
-  for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i);
-  return AVATAR_COLORS[sum % AVATAR_COLORS.length];
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 function CommentItem({
   comment,
-  clientId,
-  savedName,
   isReply = false,
   onReact,
   onReply,
 }: {
   comment: GreetingComment;
-  clientId: string;
-  savedName: string;
   isReply?: boolean;
   onReact: (commentId: string, emoji: string) => Promise<void>;
-  onReply: (parentId: string, name: string, message: string, emoji: string) => Promise<boolean>;
+  onReply: (parentId: string, message: string, emoji: string) => Promise<boolean>;
 }) {
   const [replyOpen, setReplyOpen] = useState(false);
-  const [replyName, setReplyName] = useState(savedName);
   const [replyText, setReplyText] = useState("");
   const [replyEmoji, setReplyEmoji] = useState<string>("🎄");
   const [replyBusy, setReplyBusy] = useState(false);
   const [replyError, setReplyError] = useState("");
   const [busyEmoji, setBusyEmoji] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [showAllReplies, setShowAllReplies] = useState(false);
 
   const replies = comment.replies ?? [];
   const visibleReplies = showAllReplies ? replies : replies.slice(0, 2);
   const totalLikes = comment.reactions.reduce((sum, r) => sum + r.count, 0);
+  const liked = comment.reactions.some((r) => r.emoji === "❤️" && r.mine);
 
   async function handleReact(emoji: string) {
     if (busyEmoji) return;
+    setPickerOpen(false);
     setBusyEmoji(emoji);
     try {
       await onReact(comment.id, emoji);
@@ -90,18 +70,13 @@ function CommentItem({
     e.preventDefault();
     if (replyBusy) return;
     setReplyError("");
-    const name = (replyName || savedName).trim();
     const text = replyText.trim();
-    if (name.length < 2) {
-      setReplyError("Andika jina lako (herufi 2 au zaidi).");
-      return;
-    }
     if (!text) {
       setReplyError("Andika jibu kwanza.");
       return;
     }
     setReplyBusy(true);
-    const ok = await onReply(comment.id, name, text, replyEmoji);
+    const ok = await onReply(comment.id, text, replyEmoji);
     setReplyBusy(false);
     if (ok) {
       setReplyText("");
@@ -114,51 +89,75 @@ function CommentItem({
 
   return (
     <article className={`gc-item${isReply ? " gc-item--reply" : ""}`}>
-      <div className="gc-avatar" style={{ backgroundColor: avatarColor(comment.author_name) }} aria-hidden="true">
-        {initials(comment.author_name) || "A"}
-      </div>
+      <span className="gc-avatar gc-avatar--emoji" aria-hidden="true">{comment.emoji}</span>
 
       <div className="gc-item-body">
         <div className="gc-bubble">
-          <div className="gc-meta">
-            <span className="gc-author">{comment.author_name}</span>
-            <span className="gc-time" title={new Date(comment.created_at).toLocaleString("sw-TZ")}>
-              {relativeTime(comment.created_at)}
-            </span>
-            <span className="gc-emoji-badge" aria-hidden="true">{comment.emoji}</span>
-          </div>
           <p className="gc-message">{comment.message}</p>
+          <span className="gc-time" title={new Date(comment.created_at).toLocaleString("sw-TZ")}>
+            {relativeTime(comment.created_at)}
+          </span>
         </div>
 
-        <div className="gc-reactions-bar">
+        <div className="gc-actions">
           {totalLikes > 0 ? (
-            <div className="gc-reaction-summary" aria-label={`Hisia ${totalLikes}`}>
+            <span className="gc-reaction-summary" aria-label={`Hisia ${totalLikes}`}>
               {comment.reactions.slice(0, 3).map((r) => (
-                <span key={r.emoji} className="gc-summary-chip" aria-hidden="true">{r.emoji}</span>
+                <span key={r.emoji} aria-hidden="true">{r.emoji}</span>
               ))}
-              <span>{totalLikes}</span>
-            </div>
+              <span className="gc-summary-count">{totalLikes}</span>
+            </span>
           ) : null}
-          <div className="gc-quick-reactions" role="group" aria-label="Onyesha hisia">
-            {REACTION_EMOJIS.map((emoji) => {
-              const found = comment.reactions.find((r) => r.emoji === emoji);
-              return (
-                <button
-                  key={emoji}
-                  type="button"
-                  className={`gc-react-btn${found?.mine ? " is-mine" : ""}`}
-                  onClick={() => void handleReact(emoji)}
-                  disabled={busyEmoji !== ""}
-                  aria-label={`Hisia ${emoji}${found?.count ? `, ${found.count}` : ""}`}
-                  aria-pressed={Boolean(found?.mine)}
-                  title={emoji}
-                >
-                  <span aria-hidden="true">{emoji}</span>
-                  {found?.count ? <span className="gc-react-count">{found.count}</span> : null}
-                </button>
-              );
-            })}
+
+          <button
+            type="button"
+            className={`gc-action-btn${liked ? " is-mine" : ""}`}
+            onClick={() => void handleReact("❤️")}
+            disabled={busyEmoji !== ""}
+            aria-label="Penda maoni haya"
+            aria-pressed={liked}
+            title="Penda"
+          >
+            <span aria-hidden="true">❤️</span>
+          </button>
+
+          <div className="gc-picker-wrap">
+            <button
+              type="button"
+              className={`gc-action-btn${pickerOpen ? " is-open" : ""}`}
+              onClick={() => setPickerOpen((v) => !v)}
+              aria-label="Chagua hisia nyingine"
+              aria-expanded={pickerOpen}
+              title="Hisia zaidi"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.5 14.5s1.3 1.7 3.5 1.7 3.5-1.7 3.5-1.7" />
+                <line x1="9" y1="9.5" x2="9.01" y2="9.5" />
+                <line x1="15" y1="9.5" x2="15.01" y2="9.5" />
+              </svg>
+            </button>
+            {pickerOpen ? (
+              <div className="gc-picker" role="group" aria-label="Chagua emoji ya hisia">
+                {REACTION_EMOJIS.map((emoji) => {
+                  const found = comment.reactions.find((r) => r.emoji === emoji);
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      className={`gc-picker-emoji${found?.mine ? " is-mine" : ""}`}
+                      onClick={() => void handleReact(emoji)}
+                      aria-label={`Hisia ${emoji}`}
+                      aria-pressed={Boolean(found?.mine)}
+                    >
+                      {emoji}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
+
           {!isReply ? (
             <button
               type="button"
@@ -168,7 +167,7 @@ function CommentItem({
                 setReplyError("");
               }}
             >
-              Jibu{replies.length ? ` (${replies.length})` : ""}
+              Jibu{replies.length ? ` · ${replies.length}` : ""}
             </button>
           ) : null}
         </div>
@@ -179,8 +178,6 @@ function CommentItem({
               <CommentItem
                 key={reply.id}
                 comment={reply}
-                clientId={clientId}
-                savedName={savedName}
                 isReply
                 onReact={onReact}
                 onReply={onReply}
@@ -196,20 +193,11 @@ function CommentItem({
 
         {!isReply && replyOpen ? (
           <form className="gc-reply-form" onSubmit={handleReplySubmit}>
-            <input
-              type="text"
-              className="gc-input gc-reply-name"
-              placeholder="Jina lako"
-              value={replyName}
-              maxLength={80}
-              onChange={(e) => setReplyName(e.target.value)}
-              aria-label="Jina lako kwa jibu"
-            />
-            <div className="gc-reply-row">
+            <div className="gc-reply-input-row">
               <input
                 type="text"
                 className="gc-input"
-                placeholder="Andika jibu la salamu..."
+                placeholder="Andika jibu..."
                 value={replyText}
                 maxLength={600}
                 onChange={(e) => setReplyText(e.target.value)}
@@ -219,17 +207,17 @@ function CommentItem({
                 {replyBusy ? "..." : "Tuma"}
               </button>
             </div>
-            <div className="gc-reply-emoji" role="group" aria-label="Chagua emoji">
-              {COMMENT_EMOJIS.slice(0, 8).map((emoji) => (
+            <div className="gc-emoji-strip gc-emoji-strip--small" role="group" aria-label="Chagua emoji ya jibu">
+              {COMMENT_EMOJIS.slice(0, 8).map((item) => (
                 <button
-                  key={emoji}
+                  key={item}
                   type="button"
-                  className={`gc-emoji-chip${replyEmoji === emoji ? " is-selected" : ""}`}
-                  onClick={() => setReplyEmoji(emoji)}
-                  aria-label={`Emoji ${emoji}`}
-                  aria-pressed={replyEmoji === emoji}
+                  className={`gc-emoji-chip${replyEmoji === item ? " is-selected" : ""}`}
+                  onClick={() => setReplyEmoji(item)}
+                  aria-label={`Emoji ${item}`}
+                  aria-pressed={replyEmoji === item}
                 >
-                  {emoji}
+                  {item}
                 </button>
               ))}
             </div>
@@ -243,7 +231,6 @@ function CommentItem({
 
 export default function GreetingComments() {
   const [clientId, setClientId] = useState("");
-  const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [emoji, setEmoji] = useState<string>("🎄");
   const [comments, setComments] = useState<GreetingComment[]>([]);
@@ -274,19 +261,16 @@ export default function GreetingComments() {
     (async () => {
       await Promise.resolve();
       let cid = "";
-      let savedName = "";
       try {
         cid = window.localStorage.getItem(CLIENT_ID_KEY) ?? "";
         if (!/^[a-zA-Z0-9_-]{8,64}$/.test(cid)) {
           cid = makeClientId();
           window.localStorage.setItem(CLIENT_ID_KEY, cid);
         }
-        savedName = window.localStorage.getItem(AUTHOR_NAME_KEY) ?? "";
       } catch {
         cid = makeClientId();
       }
       if (!active) return;
-      if (savedName) setName(savedName);
       setClientId(cid);
       await loadComments(cid);
     })();
@@ -313,23 +297,12 @@ export default function GreetingComments() {
     return { topLevel, byParent };
   }, [comments]);
 
-  const totalCount = comments.length;
-
-  function mergeComment(created: GreetingComment) {
-    setComments((prev) => [created, ...prev]);
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !clientId) return;
     setFormError("");
     setSuccess("");
-    const cleanName = name.trim();
     const cleanMessage = message.trim();
-    if (cleanName.length < 2) {
-      setFormError("Tafadhali andika jina lako (herufi 2 hadi 80).");
-      return;
-    }
     if (!cleanMessage) {
       setFormError("Andika salamu au maoni kwanza.");
       return;
@@ -339,18 +312,13 @@ export default function GreetingComments() {
       const res = await fetch("/api/greeting-comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ authorName: cleanName, message: cleanMessage, emoji, clientId }),
+        body: JSON.stringify({ message: cleanMessage, emoji, clientId }),
       });
       const data = (await res.json()) as { comment?: GreetingComment; error?: string };
       if (!res.ok || !data.comment) throw new Error(data.error ?? "Imeshindikana");
-      mergeComment(data.comment);
+      setComments((prev) => [data.comment!, ...prev]);
       setMessage("");
-      setSuccess("Salamu yako imetumwa! Asante 🎄");
-      try {
-        window.localStorage.setItem(AUTHOR_NAME_KEY, cleanName);
-      } catch {
-        // ignore storage restrictions
-      }
+      setSuccess("Salamu yako imetumwa! 🎄");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Imeshindikana kutuma. Jaribu tena.");
     } finally {
@@ -376,28 +344,17 @@ export default function GreetingComments() {
   );
 
   const handleReply = useCallback(
-    async (parentId: string, authorName: string, text: string, replyEmoji: string): Promise<boolean> => {
+    async (parentId: string, text: string, replyEmoji: string): Promise<boolean> => {
       if (!clientId) return false;
       try {
         const res = await fetch("/api/greeting-comments", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            authorName,
-            message: text,
-            emoji: replyEmoji,
-            clientId,
-            parentId,
-          }),
+          body: JSON.stringify({ message: text, emoji: replyEmoji, clientId, parentId }),
         });
-        const data = (await res.json()) as { comment?: GreetingComment; error?: string };
+        const data = (await res.json()) as { comment?: GreetingComment };
         if (!res.ok || !data.comment) return false;
-        mergeComment(data.comment);
-        try {
-          window.localStorage.setItem(AUTHOR_NAME_KEY, authorName);
-        } catch {
-          // ignore storage restrictions
-        }
+        setComments((prev) => [data.comment!, ...prev]);
         return true;
       } catch {
         return false;
@@ -407,37 +364,27 @@ export default function GreetingComments() {
   );
 
   return (
-    <section className="gc-section container" aria-label="Maoni na salamu za Krismasi">
+    <section className="gc-section container" aria-label="Maoni">
       <div className="gc-heading">
-        <div>
-          <p className="salamu-kicker">Maoni na Salamu</p>
-          <h2>Wacha salamu yako 🎄</h2>
-          <p className="gc-subheading">
-            Andika jina lako, chagua emoji, na upe salamu kwa Uongozi wa Shule ya Amali Kitukutu —
-            pia unaweza kujibu maoni ya wengine.
-          </p>
-        </div>
-        <span className="gc-count" aria-label={`Maoni ${totalCount}`}>
-          {totalCount} maoni
-        </span>
+        <h2>Maoni</h2>
+        <span className="gc-count">{comments.length}</span>
       </div>
 
       <form className="gc-composer" onSubmit={handleSubmit}>
-        <div className="gc-composer-top">
-          <div className="gc-input-name">
-            <label htmlFor="gc-name">Jina lako</label>
-            <input
-              id="gc-name"
-              type="text"
-              className="gc-input"
-              placeholder="Mfano: Mama wa Mwanafunzi / Jina Kamili"
-              value={name}
-              maxLength={80}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-            />
-          </div>
-          <div className="gc-emoji-picker" role="group" aria-label="Chagua emoji ya maoni">
+        <div className="gc-composer-main">
+          <span className="gc-avatar gc-avatar--emoji" aria-hidden="true">{emoji}</span>
+          <textarea
+            className="gc-input gc-textarea"
+            placeholder="Andika salamu yako ya Krismasi na Mwaka Mpya..."
+            value={message}
+            maxLength={600}
+            rows={2}
+            onChange={(e) => setMessage(e.target.value)}
+            aria-label="Maoni yako"
+          />
+        </div>
+        <div className="gc-composer-bar">
+          <div className="gc-emoji-strip" role="group" aria-label="Chagua emoji">
             {COMMENT_EMOJIS.map((item) => (
               <button
                 key={item}
@@ -451,23 +398,9 @@ export default function GreetingComments() {
               </button>
             ))}
           </div>
-        </div>
-        <div className="gc-composer-bottom">
-          <textarea
-            className="gc-input gc-textarea"
-            placeholder="Andika salamu yako ya Krismasi na Mwaka Mpya..."
-            value={message}
-            maxLength={600}
-            rows={3}
-            onChange={(e) => setMessage(e.target.value)}
-            aria-label="Maoni yako"
-          />
-          <div className="gc-composer-actions">
-            <span className="gc-char-count">{message.length}/600</span>
-            <button type="submit" className="gc-post" disabled={busy || !clientId}>
-              {busy ? "Inatuma..." : "Tuma Maoni"}
-            </button>
-          </div>
+          <button type="submit" className="gc-post" disabled={busy || !clientId}>
+            {busy ? "..." : "Tuma"}
+          </button>
         </div>
         {formError ? <p className="gc-error" role="alert">{formError}</p> : null}
         {success ? <p className="gc-success" role="status">{success}</p> : null}
@@ -493,8 +426,6 @@ export default function GreetingComments() {
             <CommentItem
               key={comment.id}
               comment={{ ...comment, replies: byParent.get(comment.id) ?? [] }}
-              clientId={clientId}
-              savedName={name.trim()}
               onReact={handleReact}
               onReply={handleReply}
             />

@@ -52,21 +52,27 @@ export default function SalamuPage() {
               <span>Kitukutu Technical Secondary School</span>
             </div>
           </div>
-          <nav className="nav-desktop">
-            <ul>
-              <li><Link href="/masomo">Masomo / Subjects</Link></li>
-              <li><Link href="/#results">Angalia Matokeo</Link></li>
-              <li><Link href="/login" className="login-btn">Staff Login</Link></li>
-            </ul>
-          </nav>
+          <div className="salamu-header-right">
+            <nav className="nav-desktop">
+              <ul>
+                <li><Link href="/masomo">Masomo / Subjects</Link></li>
+                <li><Link href="/#results">Angalia Matokeo</Link></li>
+                <li><Link href="/login" className="login-btn">Staff Login</Link></li>
+              </ul>
+            </nav>
+            <Link href="/" className="salamu-home-btn" aria-label="Rudi nyumbani">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              </svg>
+              <span>Nyumbani</span>
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="salamu-main">
         <div className="container salamu-intro">
-          <p className="salamu-kicker">Salamu kutoka kwa Uongozi wa Shule ya Amali Kitukutu</p>
           <h1>Krismasi Njema &amp; Karibu 2027</h1>
-          <p>Kwa wanafunzi, walimu, wafanyakazi na familia zote za Shule ya Amali Kitukutu.</p>
         </div>
 
         <ChristmasGreeting variant="landing" />
