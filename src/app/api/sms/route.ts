@@ -15,10 +15,8 @@ import {
   type StudentReportRow,
 } from "@/lib/grading";
 import { normalizePhone, sendSmsBatch, smsConfigured, type SmsDispatchItem } from "@/lib/sms";
-import {
-  examYearOf,
-  studentsForExamYearFilter,
-} from "@/lib/active-year";
+import { examYearOf } from "@/lib/active-year";
+import { fetchExamMarkSnapshot, fetchExamRosterStudents } from "@/lib/exam-roster";
 import {
   PARENTS_WHATSAPP_GROUP_KEY,
   RESULTS_WHATSAPP_LINK_KEY,
@@ -40,7 +38,6 @@ const admin: SupabaseClient = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const PAGE_SIZE = 1000;
 
 type AuthorizeResult =
   | { ok: true; userId: string; senderName: string }
@@ -101,14 +98,6 @@ interface RawRecipient {
 
 const DEFAULT_SCHOOL_NAME = "KITUKUTU TECHNICAL";
 
-interface RawMark {
-  student_id: string;
-  subject_id: string;
-  theory_score: number | null;
-  practical_score: number | null;
-  is_absent: boolean | null;
-}
-
 interface RawSubjectRel {
   class_id: string;
   subject_id: string;
@@ -141,22 +130,6 @@ function parseJson<T>(raw: string | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
-}
-
-async function fetchAllRows<T>(
-  build: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  let from = 0;
-  for (;;) {
-    const { data, error } = await build(from, from + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    const batch = (data ?? []) as T[];
-    rows.push(...batch);
-    if (batch.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
-  }
-  return rows;
 }
 
 async function loadRecipients(body: SmsRequestBody): Promise<RawRecipient[]> {
@@ -258,44 +231,28 @@ async function buildResultsMessages(examId: string): Promise<{ messages: Map<str
     parentsGroup: settingsMap.get(PARENTS_WHATSAPP_GROUP_KEY) ?? "",
   };
 
-  // Every student who sat the exam — the ranking population.
-  const students: RawRecipient[] = [];
-  for (const batch of chunk(classIds, 50)) {
-    const { data, error } = await admin
-      .from("students")
-      .select("id, first_name, middle_name, last_name, gender, phone, registration_no, class_id, stream_id")
-      .in("class_id", batch)
-      .or(studentsForExamYearFilter(examYear))
-      .order("last_name");
-    if (error) throw error;
-    students.push(...((data ?? []) as RawRecipient[]));
-  }
+  // Every student who sat the exam — the ranking population comes from the
+  // exam_marks snapshot, since students.class_id only reflects the current form.
+  const markRows = await fetchExamMarkSnapshot(admin, examId);
+  const students = await fetchExamRosterStudents<RawRecipient>(
+    admin,
+    examYear,
+    markRows,
+    "id, first_name, middle_name, last_name, gender, phone, registration_no, class_id, stream_id",
+    classIds,
+  );
   const studentIds = students.map((row) => row.id);
 
-  const [subjectLinks, markRows] = await Promise.all([
-    (async () => {
-      const links: { student_id: string; subject_id: string }[] = [];
-      for (const batch of chunk(studentIds, 100)) {
-        const { data, error } = await admin
-          .from("student_subjects")
-          .select("student_id, subject_id")
-          .eq("academic_year", examYear)
-          .in("student_id", batch);
-        if (error) throw error;
-        links.push(...((data ?? []) as { student_id: string; subject_id: string }[]));
-      }
-      return links;
-    })(),
-    fetchAllRows<RawMark>((from, to) =>
-      admin
-        .from("exam_marks")
-        .select("student_id, subject_id, theory_score, practical_score, is_absent")
-        .eq("exam_id", examId)
-        .in("class_id", classIds)
-        .order("id")
-        .range(from, to),
-    ),
-  ]);
+  const subjectLinks: { student_id: string; subject_id: string }[] = [];
+  for (const batch of chunk(studentIds, 100)) {
+    const { data, error } = await admin
+      .from("student_subjects")
+      .select("student_id, subject_id")
+      .eq("academic_year", examYear)
+      .in("student_id", batch);
+    if (error) throw error;
+    subjectLinks.push(...((data ?? []) as { student_id: string; subject_id: string }[]));
+  }
 
   const studentSubjects = new Map<string, Set<string>>();
   for (const row of subjectLinks) {

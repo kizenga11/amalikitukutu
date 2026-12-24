@@ -15,11 +15,8 @@ import {
   RESULTS_WHATSAPP_LINK_KEY,
   type WhatsappLinks,
 } from "./whatsapp-links";
-import {
-  examYearOf,
-  loadActiveYearId,
-  studentsForExamYearFilter,
-} from "./active-year";
+import { examYearOf, loadActiveYearId } from "./active-year";
+import { fetchExamMarkSnapshot, fetchExamRosterStudents } from "./exam-roster";
 
 export { DEFAULT_WHATSAPP_LINKS } from "./whatsapp-links";
 export type { WhatsappLinks } from "./whatsapp-links";
@@ -1428,70 +1425,48 @@ export async function fetchExamMarks(examId: string): Promise<ExamMarksData> {
   const classIds = detail.classes.map((c) => c.id);
   const examYear = examYearOf(detail.start_date);
 
-  const { data: studentData, error: studentErr } =
-    classIds.length > 0
-      ? await supabase
-          .from("students")
-          .select("id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)")
-          .in("class_id", classIds)
-          .or(studentsForExamYearFilter(examYear))
-      : { data: null, error: null };
-  if (studentErr) throw studentErr;
-
-  let subjectLinks: { data: { student_id: string; subject_id: string }[] | null; error: unknown } = { data: [], error: null };
-  let marksRows: { data: { student_id: string; subject_id: string; theory_score: number | null; practical_score: number | null; is_absent: boolean }[] | null; error: unknown } = { data: [], error: null };
-
-  if (classIds.length > 0) {
-    const studentIds = (studentData ?? []).map((student) => student.id);
-    const studentIdBatches: string[][] = [];
-    for (let i = 0; i < studentIds.length; i += 100) {
-      studentIdBatches.push(studentIds.slice(i, i + 100));
-    }
-
-    const [subjectLinkBatches, fetchedMarks] = await Promise.all([
-      Promise.all(
-        studentIdBatches.map((batch) =>
-          supabase
-            .from("student_subjects")
-            .select("student_id, subject_id")
-            .eq("academic_year", examYear)
-            .in("student_id", batch),
-        ),
-      ),
-      supabase.from("exam_marks").select("student_id, subject_id, theory_score, practical_score, is_absent").eq("exam_id", examId).in("class_id", classIds),
-    ]);
-
-    const subjectLinkError = subjectLinkBatches.find((result) => result.error)?.error;
-    subjectLinks = {
-      data: subjectLinkBatches.flatMap((result) => result.data ?? []),
-      error: subjectLinkError ?? null,
-    };
-    marksRows = fetchedMarks;
-  }
-  if (subjectLinks.error) throw subjectLinks.error;
-  if (marksRows.error) throw marksRows.error;
-
-  interface StudentRaw {
+  const snapshot = await fetchExamMarkSnapshot(supabase, examId);
+  const studentData = await fetchExamRosterStudents<{
     id: string;
     registration_no: string | null;
     first_name: string;
     middle_name: string | null;
     last_name: string;
     gender: string;
-    class_id: string;
-    stream_id: string | null;
-    stream: { name: string }[] | { name: string } | null;
-  }
+  }>(
+    supabase,
+    examYear,
+    snapshot,
+    "id, registration_no, first_name, middle_name, last_name, gender",
+    classIds,
+  );
 
   const studentSubjects = new Map<string, Set<string>>();
-  for (const row of subjectLinks.data ?? []) {
-    const set = studentSubjects.get(row.student_id) ?? new Set<string>();
-    set.add(row.subject_id);
-    studentSubjects.set(row.student_id, set);
+  const studentIdBatches: string[][] = [];
+  for (let i = 0; i < studentData.length; i += 100) {
+    studentIdBatches.push(studentData.slice(i, i + 100).map((student) => student.id));
+  }
+  const subjectLinkBatches = await Promise.all(
+    studentIdBatches.map((batch) =>
+      supabase
+        .from("student_subjects")
+        .select("student_id, subject_id")
+        .eq("academic_year", examYear)
+        .in("student_id", batch),
+    ),
+  );
+  const subjectLinkError = subjectLinkBatches.find((result) => result.error)?.error;
+  if (subjectLinkError) throw subjectLinkError;
+  for (const result of subjectLinkBatches) {
+    for (const row of (result.data ?? []) as { student_id: string; subject_id: string }[]) {
+      const set = studentSubjects.get(row.student_id) ?? new Set<string>();
+      set.add(row.subject_id);
+      studentSubjects.set(row.student_id, set);
+    }
   }
 
   const marks: Record<string, ExamMarkCell> = {};
-  for (const row of marksRows.data ?? []) {
+  for (const row of snapshot) {
     marks[markKey(row.student_id, row.subject_id)] = {
       theory: row.theory_score !== null ? Number(row.theory_score) : null,
       practical: row.practical_score !== null ? Number(row.practical_score) : null,
@@ -1501,13 +1476,8 @@ export async function fetchExamMarks(examId: string): Promise<ExamMarksData> {
 
   const classes: ExamMarksClass[] = detail.classes.map((c) => {
     const studentsInClass: DbExamMarkStudent[] = [];
-    for (const raw of (studentData ?? []) as unknown as StudentRaw[]) {
+    for (const raw of studentData) {
       if (raw.class_id !== c.id) continue;
-      let streamName = "—";
-      if (raw.stream_id) {
-        const s = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
-        streamName = s?.name ?? "—";
-      }
       studentsInClass.push({
         student_id: raw.id,
         registration_no: raw.registration_no,
@@ -1516,7 +1486,7 @@ export async function fetchExamMarks(examId: string): Promise<ExamMarksData> {
         last_name: raw.last_name,
         gender: raw.gender,
         stream_id: raw.stream_id,
-        stream_name: streamName,
+        stream_name: raw.stream_name,
         subjects: Array.from(studentSubjects.get(raw.id) ?? []),
       });
     }
@@ -1644,26 +1614,21 @@ export async function fetchExamAttendance(examId: string): Promise<ExamAttendanc
   const examYear = examYearOf(detail.start_date);
   if (classIds.length === 0) return { classes: [] };
 
-  const { data: studentData, error: studentErr } = await supabase
-    .from("students")
-    .select("id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)")
-    .in("class_id", classIds)
-    .or(studentsForExamYearFilter(examYear));
-  if (studentErr) throw studentErr;
-
-  interface StudentRaw {
+  const snapshot = await fetchExamMarkSnapshot(supabase, examId);
+  const studentRows = await fetchExamRosterStudents<{
     id: string;
     registration_no: string | null;
     first_name: string;
     middle_name: string | null;
     last_name: string;
     gender: string;
-    class_id: string;
-    stream_id: string | null;
-    stream: { name: string }[] | { name: string } | null;
-  }
-
-  const studentRows = (studentData ?? []) as unknown as StudentRaw[];
+  }>(
+    supabase,
+    examYear,
+    snapshot,
+    "id, registration_no, first_name, middle_name, last_name, gender",
+    classIds,
+  );
   const studentIds = studentRows.map((s) => s.id);
 
   // Batch student ids (100 per request) so a class of 1000 students
@@ -1687,7 +1652,6 @@ export async function fetchExamAttendance(examId: string): Promise<ExamAttendanc
 
   const studentsByClass = new Map<string, ExamAttendanceStudent[]>();
   for (const raw of studentRows) {
-    const stream = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
     const list = studentsByClass.get(raw.class_id) ?? [];
     list.push({
       student_id: raw.id,
@@ -1697,7 +1661,7 @@ export async function fetchExamAttendance(examId: string): Promise<ExamAttendanc
       last_name: raw.last_name,
       gender: raw.gender,
       stream_id: raw.stream_id,
-      stream_name: raw.stream_id ? stream?.name ?? "—" : "Haijafungwa",
+      stream_name: raw.stream_id ? raw.stream_name : "Haijafungwa",
       subjects: Array.from(studentSubjects.get(raw.id) ?? []),
     });
     studentsByClass.set(raw.class_id, list);
@@ -1741,68 +1705,64 @@ export async function fetchIsalRoster(examId: string, subjectId: string): Promis
       .eq("subject_id", subjectId),
     supabase.from("exams").select("start_date").eq("id", examId).maybeSingle(),
   ]);
-  const classRels = classRelResult.data;
   if (classRelResult.error) throw classRelResult.error;
   if (examResult.error) throw examResult.error;
   const examYear = examYearOf(examResult.data?.start_date ?? null);
-
-  const classIds = Array.from(new Set((classRels ?? []).map((row) => row.class_id as string)));
+  const classIds = Array.from(
+    new Set((classRelResult.data ?? []).map((row) => row.class_id as string)),
+  );
   if (classIds.length === 0) return [];
 
-  interface RawIsalStudent {
+  const snapshot = await fetchExamMarkSnapshot(supabase, examId);
+  const roster = await fetchExamRosterStudents<{
     id: string;
     registration_no: string | null;
     first_name: string;
     middle_name: string | null;
     last_name: string;
     gender: string;
-    class_id: string;
-    stream_id: string | null;
-    stream: { name: string }[] | { name: string } | null;
-  }
+  }>(
+    supabase,
+    examYear,
+    snapshot,
+    "id, registration_no, first_name, middle_name, last_name, gender",
+    classIds,
+  );
+  if (roster.length === 0) return [];
 
-  const CHUNK = 500;
-  const students: IsalStudent[] = [];
-  let from = 0;
-
-  for (;;) {
+  const enrolled = new Set<string>();
+  for (let i = 0; i < roster.length; i += 100) {
+    const batch = roster.slice(i, i + 100).map((row) => row.id);
     const { data, error } = await supabase
-      .from("students")
-      .select(
-        "id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name), student_subjects!inner(subject_id)",
-      )
-      .eq("student_subjects.subject_id", subjectId)
-      .eq("student_subjects.academic_year", examYear)
-      .in("class_id", classIds)
-      .or(studentsForExamYearFilter(examYear))
-      .order("registration_no", { ascending: true, nullsFirst: false })
-      .order("last_name", { ascending: true })
-      .order("first_name", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, from + CHUNK - 1);
+      .from("student_subjects")
+      .select("student_id")
+      .eq("subject_id", subjectId)
+      .eq("academic_year", examYear)
+      .in("student_id", batch);
     if (error) throw error;
-
-    const batch = (data ?? []) as unknown as RawIsalStudent[];
-    for (const raw of batch) {
-      const stream = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
-      students.push({
-        student_id: raw.id,
-        registration_no: raw.registration_no,
-        first_name: raw.first_name,
-        middle_name: raw.middle_name,
-        last_name: raw.last_name,
-        gender: raw.gender,
-        class_id: raw.class_id,
-        stream_id: raw.stream_id,
-        stream_name: raw.stream_id ? stream?.name ?? "—" : "—",
-      });
-    }
-
-    if (batch.length < CHUNK) break;
-    from += CHUNK;
+    for (const row of data ?? []) enrolled.add(row.student_id as string);
   }
 
-  return students;
+  return roster
+    .filter((raw) => enrolled.has(raw.id))
+    .map((raw) => ({
+      student_id: raw.id,
+      registration_no: raw.registration_no,
+      first_name: raw.first_name,
+      middle_name: raw.middle_name,
+      last_name: raw.last_name,
+      gender: raw.gender,
+      class_id: raw.class_id,
+      stream_id: raw.stream_id,
+      stream_name: raw.stream_id ? raw.stream_name : "—",
+    }))
+    .sort(
+      (a, b) =>
+        compareRegistrationNo(a.registration_no, b.registration_no) ||
+        a.last_name.localeCompare(b.last_name) ||
+        a.first_name.localeCompare(b.first_name) ||
+        a.student_id.localeCompare(b.student_id),
+    );
 }
 
 // ---------------------------------------------------------------

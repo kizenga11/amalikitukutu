@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { examYearOf, studentsForExamYearFilter, yearRange } from "@/lib/active-year";
+import { fetchExamMarkSnapshot, fetchExamRosterStudents } from "@/lib/exam-roster";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -353,7 +354,7 @@ export async function loadScopedExamMarks(
   if (classError) throw classError;
   if (!classLink) return null;
 
-  const [classRes, subjectRes, studentRes] = await Promise.all([
+  const [classRes, subjectRes, snapshot] = await Promise.all([
     streamTeacherAdmin
       .from("school_classes")
       .select("id, name")
@@ -364,20 +365,56 @@ export async function loadScopedExamMarks(
       .select("subject_id, subject:subjects(code, name, has_practical, stream)")
       .eq("exam_id", examId)
       .eq("class_id", assignment.class_id),
-    streamTeacherAdmin
-      .from("students")
-      .select("id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)")
-      .eq("class_id", assignment.class_id)
-      .eq("stream_id", assignment.stream_id)
-      .or(studentsForExamYearFilter(examYear))
-      .order("registration_no", { ascending: true, nullsFirst: false })
-      .order("last_name")
-      .order("first_name"),
+    fetchExamMarkSnapshot(streamTeacherAdmin, examId),
   ]);
 
   if (classRes.error) throw classRes.error;
   if (subjectRes.error) throw subjectRes.error;
-  if (studentRes.error) throw studentRes.error;
+
+  // Past exams keep the class/stream the student sat in inside exam_marks;
+  // students.class_id only shows their current form after promotion.
+  const scopedSnapshot = snapshot.filter(
+    (row) =>
+      row.class_id === assignment.class_id &&
+      (!assignment.stream_id || row.stream_id === assignment.stream_id),
+  );
+  const historicalStudentIds = [...new Set(scopedSnapshot.map((row) => row.student_id))];
+
+  interface RawScopedStudent {
+    id: string;
+    registration_no: string | null;
+    first_name: string;
+    middle_name: string | null;
+    last_name: string;
+    gender: string;
+    class_id: string;
+    stream_id: string | null;
+    stream_name?: string;
+    stream?: { name: string } | { name: string }[] | null;
+  }
+
+  const studentData: RawScopedStudent[] =
+    historicalStudentIds.length > 0
+      ? await fetchExamRosterStudents<RawScopedStudent>(
+          streamTeacherAdmin,
+          examYear,
+          scopedSnapshot,
+          "id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)",
+          [assignment.class_id],
+        )
+      : await (async () => {
+          const { data, error } = await streamTeacherAdmin
+            .from("students")
+            .select("id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)")
+            .eq("class_id", assignment.class_id)
+            .eq("stream_id", assignment.stream_id)
+            .or(studentsForExamYearFilter(examYear))
+            .order("registration_no", { ascending: true, nullsFirst: false })
+            .order("last_name")
+            .order("first_name");
+          if (error) throw error;
+          return ((data ?? []) as unknown as RawScopedStudent[]);
+        })();
 
   const subjects: ScopedExamSubject[] = [];
   for (const row of (subjectRes.data ?? []) as unknown as {
@@ -399,17 +436,7 @@ export async function loadScopedExamMarks(
 
   const studentIds: string[] = [];
   const studentRows: ScopedExamStudent[] = [];
-  for (const row of (studentRes.data ?? []) as unknown as {
-    id: string;
-    registration_no: string | null;
-    first_name: string;
-    middle_name: string | null;
-    last_name: string;
-    gender: string;
-    class_id: string;
-    stream_id: string | null;
-    stream: { name: string } | { name: string }[] | null;
-  }[]) {
+  for (const row of studentData) {
     const stream = firstRelation(row.stream);
     studentIds.push(row.id);
     studentRows.push({
@@ -420,7 +447,7 @@ export async function loadScopedExamMarks(
       last_name: row.last_name,
       gender: row.gender,
       stream_id: row.stream_id,
-      stream_name: stream?.name ?? assignment.stream_name,
+      stream_name: row.stream_name ?? stream?.name ?? assignment.stream_name,
       subjects: [],
     });
   }
@@ -441,29 +468,14 @@ export async function loadScopedExamMarks(
   }
 
   const marks: Record<string, ScopedMarkCell> = {};
-  if (studentIds.length > 0) {
-    const { data: markRows, error: markError } = await streamTeacherAdmin
-      .from("exam_marks")
-      .select("student_id, subject_id, theory_score, practical_score, is_absent")
-      .eq("exam_id", examId)
-      .eq("class_id", assignment.class_id)
-      .eq("stream_id", assignment.stream_id)
-      .in("student_id", studentIds);
-    if (markError) throw markError;
-
-    for (const row of (markRows ?? []) as {
-      student_id: string;
-      subject_id: string;
-      theory_score: number | null;
-      practical_score: number | null;
-      is_absent: boolean;
-    }[]) {
-      marks[`${row.student_id}|${row.subject_id}`] = {
-        theory: row.theory_score,
-        practical: row.practical_score,
-        is_absent: Boolean(row.is_absent),
-      };
-    }
+  const studentIdSet = new Set(studentIds);
+  for (const row of scopedSnapshot) {
+    if (!studentIdSet.has(row.student_id)) continue;
+    marks[`${row.student_id}|${row.subject_id}`] = {
+      theory: row.theory_score,
+      practical: row.practical_score,
+      is_absent: Boolean(row.is_absent),
+    };
   }
 
   for (const student of studentRows) {
