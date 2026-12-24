@@ -117,7 +117,7 @@ export default function NewYearGreeting() {
           With gratitude for the past and bright hope for the year ahead — wishing our entire
           school community peace, success and new opportunities in 2027.
         </p>
-        <p className="newyear-card-sign">— Leadership of Amali Kitukutu Technical Secondary School</p>
+        <p className="newyear-card-sign">— Leadership of Kitukutu Technical Secondary School</p>
       </div>
       <div className="newyear-card-art">
         <NewYearArt />

@@ -7,7 +7,7 @@ const GREETING = {
   landingBody:
     "Uongozi wa Shule ya Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema iliyojaa amani, furaha na baraka. Tunawapenda na tunawatakia kila la heri katika mwaka mpya — mafanikio ya kimasomo, afya njema na ustawi wa pamoja.",
   english:
-    "The leadership of Amali Kitukutu Technical Secondary School wishes our entire school community a blessed Christmas, love, and every success in the year ahead.",
+    "The leadership of Kitukutu Technical Secondary School wishes our entire school community a blessed Christmas, love, and every success in the year ahead.",
   authTitle: "Krismasi Njema kutoka kwa Uongozi wa Shule ya Amali Kitukutu",
   authBody:
     "Tunawapenda na tunawatakia kila la heri, amani na mafanikio mema kwa wewe na familia yako.",
