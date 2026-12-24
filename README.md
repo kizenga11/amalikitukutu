@@ -93,7 +93,7 @@ using `src/app/salamu/opengraph-image.tsx` (1200×630 PNG generated automaticall
 
 Set `NEXT_PUBLIC_SITE_URL` in your hosting provider's environment variables to
 your real domain before deploying, so the preview image URL is absolute and
-loads correctly inside WhatsApp. Default fallback: `https://www.amalikitukutu.com`.
+loads correctly inside WhatsApp. Default fallback: `https://amalikitukutu.vercel.app`.
 
 ## Database setup
 
