@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 const SHARE_TEXT =
-  "Krismasi Njema na Happy New Year 2027 kutoka kwa Uongozi wa Amali Kitukutu 🎄✨ Tunawapenda na tunawatakia kila la heri!";
+  "Krismasi Njema na Happy New Year 2027 kutoka kwa Uongozi wa Shule ya Amali Kitukutu 🎄✨ Tunawapenda na tunawatakia kila la heri!";
 
 export default function WhatsAppShareButton() {
   const [copied, setCopied] = useState(false);

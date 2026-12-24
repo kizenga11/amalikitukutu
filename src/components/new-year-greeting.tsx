@@ -114,9 +114,10 @@ export default function NewYearGreeting() {
         </p>
         <h2 className="newyear-card-title">Farewell 2026, Welcome 2027</h2>
         <p className="newyear-card-body">
-          With gratitude for the past and bright hope for the year ahead — wishing the entire
-          Amali Kitukutu community peace, success and new opportunities in 2027.
+          With gratitude for the past and bright hope for the year ahead — wishing our entire
+          school community peace, success and new opportunities in 2027.
         </p>
+        <p className="newyear-card-sign">— Leadership of Amali Kitukutu Technical Secondary School</p>
       </div>
       <div className="newyear-card-art">
         <NewYearArt />

@@ -5,9 +5,9 @@ import ChristmasGreeting from "@/components/christmas-greeting";
 import WhatsAppShareButton from "@/components/whatsapp-share-button";
 import { siteUrl } from "@/lib/site-url";
 
-const shareTitle = "Krismasi Njema & Happy New Year 2027 | Amali Kitukutu";
+const shareTitle = "Krismasi Njema & Happy New Year 2027 | Uongozi wa Shule ya Amali Kitukutu";
 const shareDescription =
-  "Uongozi wa Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema, amani, upendo na kila la heri katika mwaka mpya wa 2027.";
+  "Uongozi wa Shule ya Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema, amani, upendo na kila la heri katika mwaka mpya wa 2027.";
 
 export const metadata: Metadata = {
   title: shareTitle,
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
         url: `${siteUrl}/salamu/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: "Salamu za Krismasi na Mwaka Mpya 2027 – Amali Kitukutu",
+        alt: "Salamu za Krismasi na Mwaka Mpya 2027 – Uongozi wa Shule ya Amali Kitukutu",
       },
     ],
   },
@@ -63,9 +63,9 @@ export default function SalamuPage() {
 
       <main className="salamu-main">
         <div className="container salamu-intro">
-          <p className="salamu-kicker">Salamu kutoka kwa Uongozi</p>
+          <p className="salamu-kicker">Salamu kutoka kwa Uongozi wa Shule ya Amali Kitukutu</p>
           <h1>Krismasi Njema &amp; Karibu 2027</h1>
-          <p>Kwa wanafunzi, walimu, wafanyakazi na familia zote za Amali Kitukutu.</p>
+          <p>Kwa wanafunzi, walimu, wafanyakazi na familia zote za Shule ya Amali Kitukutu.</p>
         </div>
 
         <ChristmasGreeting variant="landing" />

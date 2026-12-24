@@ -4514,6 +4514,15 @@ select.st-input:disabled { background: var(--page); color: #a1a1aa; cursor: not-
 	color: rgba(255, 255, 255, .88);
 	max-width: 46rem;
 }
+.newyear-card-sign {
+	display: inline-block;
+	margin: 1rem 0 0;
+	padding-top: .55rem;
+	border-top: 1px solid var(--cg-gold-soft);
+	color: var(--cg-gold);
+	font-size: .85rem;
+	font-weight: 600;
+}
 .newyear-card-art { position: relative; z-index: 1; }
 .newyear-art {
 	width: 100%;

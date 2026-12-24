@@ -43,18 +43,18 @@ export default function OpengraphImage() {
               borderRadius: 40,
               border: "1px solid rgba(240,207,134,0.55)",
               color: "#f0cf86",
-              fontSize: 22,
+              fontSize: 16,
               fontWeight: 600,
-              letterSpacing: 3,
+              letterSpacing: 1.6,
             }}
           >
-            AMALI KITUKUTU
+            UONGOZI WA SHULE YA AMALI KITUKUTU
           </div>
-          <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.08, marginTop: 28 }}>
+          <div style={{ display: "flex", fontSize: 70, fontWeight: 700, lineHeight: 1.08, marginTop: 28 }}>
             Krismasi Njema
           </div>
-          <div style={{ display: "flex", fontSize: 28, color: "rgba(255,255,255,0.82)", marginTop: 14 }}>
-            kutoka kwa Uongozi wa Amali Kitukutu
+          <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.82)", marginTop: 14 }}>
+            kutoka kwa Uongozi wa Shule ya Amali Kitukutu
           </div>
           <div style={{ display: "flex", alignItems: "center", marginTop: 38 }}>
             <div style={{ display: "flex", fontSize: 44, color: "rgba(255,255,255,0.55)" }}>2026</div>

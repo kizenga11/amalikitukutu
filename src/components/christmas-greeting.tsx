@@ -3,15 +3,15 @@ import NewYearGreeting from "@/components/new-year-greeting";
 
 const GREETING = {
   eyebrow: "Salamu za Krismasi · Merry Christmas",
-  landingTitle: "Krismasi Njema kutoka kwa Uongozi wa Amali Kitukutu",
+  landingTitle: "Krismasi Njema kutoka kwa Uongozi wa Shule ya Amali Kitukutu",
   landingBody:
-    "Uongozi wa Amali Kitukutu – Shule ya Ufundi ya Sekondari ya Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema iliyojaa amani, furaha na baraka. Tunawapenda na tunawatakia kila la heri katika mwaka mpya — mafanikio ya kimasomo, afya njema na ustawi wa pamoja.",
+    "Uongozi wa Shule ya Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema iliyojaa amani, furaha na baraka. Tunawapenda na tunawatakia kila la heri katika mwaka mpya — mafanikio ya kimasomo, afya njema na ustawi wa pamoja.",
   english:
-    "The leadership of Amali Kitukutu – Kitukutu Technical Secondary School wishes our entire school community a blessed Christmas, love, and every success in the year ahead.",
-  authTitle: "Krismasi Njema kutoka kwa Uongozi wa Amali Kitukutu",
+    "The leadership of Amali Kitukutu Technical Secondary School wishes our entire school community a blessed Christmas, love, and every success in the year ahead.",
+  authTitle: "Krismasi Njema kutoka kwa Uongozi wa Shule ya Amali Kitukutu",
   authBody:
     "Tunawapenda na tunawatakia kila la heri, amani na mafanikio mema kwa wewe na familia yako.",
-  signature: "Uongozi wa Amali Kitukutu · Kitukutu, Iramba, Singida",
+  signature: "Uongozi wa Shule ya Amali Kitukutu · Kitukutu, Iramba, Singida",
 };
 
 export default function ChristmasGreeting({
@@ -25,7 +25,7 @@ export default function ChristmasGreeting({
   const inner = (
     <aside
       className={`christmas-greeting christmas-greeting--${variant}`}
-      aria-label="Salamu za Krismasi kutoka kwa Uongozi wa Amali Kitukutu"
+      aria-label="Salamu za Krismasi kutoka kwa Uongozi wa Shule ya Amali Kitukutu"
     >
       <div className="christmas-greeting-copy">
         <p className="christmas-greeting-eyebrow">
@@ -40,7 +40,7 @@ export default function ChristmasGreeting({
         </p>
         {!isAuth ? <p className="christmas-greeting-en">{GREETING.english}</p> : null}
         <p className="christmas-greeting-sign">
-          — {isAuth ? "Uongozi wa Amali Kitukutu" : GREETING.signature}
+          — {isAuth ? "Uongozi wa Shule ya Amali Kitukutu" : GREETING.signature}
         </p>
         {isAuth ? (
           <p className="christmas-greeting-year">
