@@ -354,18 +354,25 @@ async function loadExamRoster(
     .order("first_name");
   if (error) throw error;
 
+  const { data: streamRows, error: streamError } = await studentAdmin
+    .from("streams")
+    .select("id, name");
+  if (streamError) throw streamError;
+  const streamNames = new Map<string, string>();
+  for (const row of streamRows ?? []) streamNames.set(row.id as string, row.name as string);
+
   const links = await loadStudentSubjectLinks(studentIds, academicYear);
 
   return ((data ?? []) as unknown as RawStudentRow[]).map((row) => {
-    const stream = firstRelation(row.stream);
+    const streamId = streamByStudent.get(row.id) ?? row.stream_id;
     return {
       student_id: row.id,
       first_name: row.first_name,
       middle_name: row.middle_name,
       last_name: row.last_name,
       gender: row.gender,
-      stream_id: streamByStudent.get(row.id) ?? row.stream_id,
-      stream_name: stream?.name ?? "",
+      stream_id: streamId,
+      stream_name: (streamId ? streamNames.get(streamId) : null) ?? firstRelation(row.stream)?.name ?? "",
       subjects: links.get(row.id) ?? [],
     };
   });
@@ -542,8 +549,9 @@ export async function loadStudentResults(
   const settings = await loadGradingSettings();
 
   if (year === activeYear) {
-    // Current year: only exams the student's class sits, including ones whose
-    // marks have not been entered yet.
+    // Current year: exams the student's class sits, including ones whose marks
+    // have not been entered yet, plus any exam where the student's marks exist.
+    // The class snapshot in exam_marks is authoritative for ranking a cohort.
     const { data: classLinks, error: classLinkError } = await studentAdmin
       .from("exam_classes")
       .select("exam_id")
@@ -555,34 +563,42 @@ export async function loadStudentResults(
     if (classLinkError) throw classLinkError;
 
     const participatingExamIds = new Set((classLinks ?? []).map((row) => row.exam_id));
-    const exams = scopedExams.filter((exam) => participatingExamIds.has(exam.id));
+    const exams = scopedExams.filter(
+      (exam) => participatingExamIds.has(exam.id) || markedClasses.has(exam.id),
+    );
     if (exams.length === 0) return payload([]);
 
     const examIds = exams.map((exam) => exam.id);
-    const [{ inputs: studentInputs }, subjectsByExam] = await Promise.all([
+    const [currentRoster, markRows] = await Promise.all([
       loadClassStudents(student.classId, activeYear),
-      loadSubjectsByExam(examIds, student.classId),
+      fetchAllRows<MarkRow>((from, to) =>
+        studentAdmin
+          .from("exam_marks")
+          .select("exam_id, student_id, subject_id, theory_score, practical_score, is_absent")
+          .in("exam_id", examIds)
+          .order("exam_id")
+          .order("student_id")
+          .order("subject_id")
+          .range(from, to),
+      ),
     ]);
-
-    const markRows = await fetchAllRows<MarkRow>((from, to) =>
-      studentAdmin
-        .from("exam_marks")
-        .select("exam_id, student_id, subject_id, theory_score, practical_score, is_absent")
-        .eq("class_id", student.classId)
-        .in("exam_id", examIds)
-        .order("exam_id")
-        .order("student_id")
-        .order("subject_id")
-        .range(from, to),
-    );
     const marksByExam = groupMarks(markRows);
+    const rosterCache = new Map<string, ClassStudentsInput[]>();
+    rosterCache.set(student.classId, currentRoster.inputs);
 
     const results: StudentExamResult[] = [];
     for (const exam of exams) {
+      const classId = markedClasses.get(exam.id) ?? student.classId;
+      let studentInputs = rosterCache.get(classId);
+      if (!studentInputs) {
+        studentInputs = await loadExamRoster(exam.id, classId, year);
+        rosterCache.set(classId, studentInputs);
+      }
+      const subjectsByExam = await loadSubjectsByExam([exam.id], classId);
       const result = buildExamResult({
         exam,
         student,
-        classId: student.classId,
+        classId,
         subjects: toExamSubjects(subjectsByExam.get(exam.id) ?? []),
         studentInputs,
         marks: marksByExam.get(exam.id) ?? {},
