@@ -11,7 +11,7 @@ import {
   type CompetencyThreshold,
   type ClassStudentsInput,
 } from "@/lib/grading";
-import { examYearOf, studentsForExamYearFilter } from "@/lib/active-year";
+import { examYearOf } from "@/lib/active-year";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -24,6 +24,8 @@ const admin: SupabaseClient = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
+const PAGE_SIZE = 1000;
+
 interface RawStudent {
   id: string;
   registration_no: string | null;
@@ -31,13 +33,12 @@ interface RawStudent {
   middle_name: string | null;
   last_name: string;
   gender: string;
-  class_id: string;
-  stream_id: string | null;
-  stream: { name: string }[] | { name: string } | null;
 }
 
 interface RawMark {
   student_id: string;
+  class_id: string;
+  stream_id: string | null;
   subject_id: string;
   theory_score: number | null;
   practical_score: number | null;
@@ -53,6 +54,25 @@ interface RawSubjectRel {
 interface RawClassRel {
   class_id: string;
   class: { name: string }[] | { name: string } | null;
+}
+
+async function fetchAllMarks(examId: string): Promise<RawMark[]> {
+  const rows: RawMark[] = [];
+  let from = 0;
+  for (;;) {
+    const { data, error } = await admin
+      .from("exam_marks")
+      .select("student_id, class_id, stream_id, subject_id, theory_score, practical_score, is_absent")
+      .eq("exam_id", examId)
+      .order("student_id")
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as RawMark[];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  return rows;
 }
 
 function parseJson<T>(raw: string | undefined, fallback: T): T {
@@ -85,14 +105,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Results are not published yet" }, { status: 404 });
   }
 
-  // Published exams stay viewable after the school moves to a new academic
-  // year. Student rosters and subject links are filtered using the exam's own
-  // year, so historical results keep the correct cohort and subjects.
+  // The exam's own date determines its academic year. The cohort, class and
+  // stream for that year come from exam_marks — the historical snapshot of
+  // where each student sat this exam — never from students.class_id (which
+  // only holds the student's current form).
   const examYear = examYearOf(exam.start_date);
 
-  const [classRels, subjectRels] = await Promise.all([
+  const [classRels, subjectRels, marksResult] = await Promise.all([
     admin.from("exam_classes").select("class_id, class:school_classes(name)").eq("exam_id", examId),
     admin.from("exam_class_subjects").select("class_id, subject_id, subject:subjects(code, name, has_practical)").eq("exam_id", examId),
+    fetchAllMarks(examId),
   ]);
   if (classRels.error || subjectRels.error) {
     return NextResponse.json({ error: "Could not load exam structure" }, { status: 500 });
@@ -113,41 +135,51 @@ export async function GET(request: Request) {
     subjectByClass.set(row.class_id, list);
   }
 
-  const classIds = Array.from(classNames.keys());
-  if (classIds.length === 0) {
+  if (classNames.size === 0 || marksResult.length === 0) {
     return NextResponse.json({ exam, students: [] });
   }
 
-  const { data: studentData, error: studentErr } = await admin
-    .from("students")
-    .select("id, registration_no, first_name, middle_name, last_name, gender, class_id, stream_id, stream:streams(name)")
-    .in("class_id", classIds)
-    .or(studentsForExamYearFilter(examYear))
-    .ilike("registration_no", registrationNo ? `%${registrationNo}%` : "%");
-  if (studentErr) return NextResponse.json({ error: "Could not load students" }, { status: 500 });
+  const marksRows = marksResult;
+  const marks: Record<string, { theory: number | null; practical: number | null; is_absent: boolean }> = {};
+  const studentClass = new Map<string, string>();
+  const studentStream = new Map<string, string | null>();
+  for (const row of marksRows) {
+    marks[`${row.student_id}|${row.subject_id}`] = {
+      theory: row.theory_score !== null ? Number(row.theory_score) : null,
+      practical: row.practical_score !== null ? Number(row.practical_score) : null,
+      is_absent: row.is_absent ?? false,
+    };
+    if (!studentClass.has(row.student_id) && row.class_id) studentClass.set(row.student_id, row.class_id);
+    if (row.stream_id && !studentStream.has(row.student_id)) studentStream.set(row.student_id, row.stream_id);
+  }
 
-  const studentIds = (studentData ?? []).map((s) => s.id);
+  const studentIds = [...studentClass.keys()];
+  const studentData: RawStudent[] = [];
   const subjectLinks: { student_id: string; subject_id: string }[] = [];
-  const marksRows: RawMark[] = [];
-  if (studentIds.length > 0) {
-    for (let i = 0; i < studentIds.length; i += 100) {
-      const batch = studentIds.slice(i, i + 100);
-      const { data, error } = await admin
+  for (let i = 0; i < studentIds.length; i += 100) {
+    const batch = studentIds.slice(i, i + 100);
+    const [studentsRes, linksRes] = await Promise.all([
+      admin
+        .from("students")
+        .select("id, registration_no, first_name, middle_name, last_name, gender")
+        .in("id", batch),
+      admin
         .from("student_subjects")
         .select("student_id, subject_id")
         .eq("academic_year", examYear)
-        .in("student_id", batch);
-      if (error) return NextResponse.json({ error: "Could not load student subjects" }, { status: 500 });
-      subjectLinks.push(...(data ?? []));
+        .in("student_id", batch),
+    ]);
+    if (studentsRes.error || linksRes.error) {
+      return NextResponse.json({ error: "Could not load students" }, { status: 500 });
     }
-    const { data: marks, error: marksErr } = await admin
-      .from("exam_marks")
-      .select("student_id, subject_id, theory_score, practical_score, is_absent")
-      .eq("exam_id", examId)
-      .in("class_id", classIds);
-    if (marksErr) return NextResponse.json({ error: "Could not load exam marks" }, { status: 500 });
-    marksRows.push(...(marks ?? []));
+    studentData.push(...(studentsRes.data ?? [] as unknown as RawStudent[]));
+    subjectLinks.push(...(linksRes.data ?? []));
   }
+
+  const streamsRes = await admin.from("streams").select("id, name");
+  if (streamsRes.error) return NextResponse.json({ error: "Could not load streams" }, { status: 500 });
+  const streamNames = new Map<string, string>();
+  for (const row of streamsRes.data ?? []) streamNames.set(row.id as string, row.name as string);
 
   const studentSubjects = new Map<string, Set<string>>();
   for (const row of subjectLinks) {
@@ -156,18 +188,9 @@ export async function GET(request: Request) {
     studentSubjects.set(row.student_id, set);
   }
 
-  const marks: Record<string, { theory: number | null; practical: number | null; is_absent: boolean }> = {};
-  for (const row of marksRows) {
-    marks[`${row.student_id}|${row.subject_id}`] = {
-      theory: row.theory_score !== null ? Number(row.theory_score) : null,
-      practical: row.practical_score !== null ? Number(row.practical_score) : null,
-      is_absent: row.is_absent ?? false,
-    };
-  }
-
   const registrationByStudent = new Map<string, string | null>();
   const nameByStudent = new Map<string, string>();
-  for (const raw of (studentData ?? []) as unknown as RawStudent[]) {
+  for (const raw of studentData) {
     registrationByStudent.set(raw.id, raw.registration_no);
     nameByStudent.set(
       raw.id,
@@ -175,23 +198,22 @@ export async function GET(request: Request) {
     );
   }
 
+  const studentClassId = new Map<string, string>();
   const classes = Array.from(classNames.entries())
     .map(([class_id, class_name]) => {
-      const students = (studentData ?? [] as unknown as RawStudent[])
-        .filter((raw) => raw.class_id === class_id)
+      const students: ClassStudentsInput[] = studentData
+        .filter((raw) => (studentClass.get(raw.id) ?? class_id) === class_id)
         .map((raw) => {
-          let streamName = "—";
-          if (raw.stream_id) {
-            const s = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
-            streamName = s?.name ?? "—";
-          }
+          const streamId = studentStream.get(raw.id) ?? null;
+          const streamName = streamId ? streamNames.get(streamId) ?? "—" : "—";
+          studentClassId.set(raw.id, class_id);
           return {
             student_id: raw.id,
             first_name: raw.first_name,
             middle_name: raw.middle_name,
             last_name: raw.last_name,
             gender: raw.gender,
-            stream_id: raw.stream_id,
+            stream_id: streamId,
             stream_name: streamName,
             subjects: Array.from(studentSubjects.get(raw.id) ?? []),
           };
@@ -236,34 +258,37 @@ export async function GET(request: Request) {
   const classById = new Map<string, string>();
   for (const c of classes) classById.set(c.class_id, c.class_name);
 
-  const students = report.students.map((row) => {
-    const classId = classes.find((c) => c.students.some((s) => s.student_id === row.student.student_id))?.class_id ?? null;
-    return {
-      student_id: row.student.student_id,
-      name: nameByStudent.get(row.student.student_id) ?? "—",
-      registration_no: registrationByStudent.get(row.student.student_id) ?? null,
-      gender: row.student.gender,
-      class_id: classId,
-      class_name: classId ? classById.get(classId) ?? "—" : "—",
-      stream_id: row.student.stream_id,
-      stream_name: row.student.stream_name,
-      rank: row.rank,
-      avg: row.avg,
-      grade: row.grade,
-      points: row.student.total_points,
-      division: row.student.division,
-      divisionCode: row.divisionCode,
-      incomplete: row.student.incomplete,
-      subjects: row.student.subjects.map((s) => ({
-        subject_code: s.subject_code,
-        subject_name: s.subject_name,
-        score: s.total_score,
-        grade: s.grade,
-        points: s.points,
-        is_absent: s.is_absent,
-      })),
-    };
-  });
+  const needle = registrationNo?.toLowerCase() ?? "";
+  const students = report.students
+    .map((row) => {
+      const classId = studentClassId.get(row.student.student_id) ?? null;
+      return {
+        student_id: row.student.student_id,
+        name: nameByStudent.get(row.student.student_id) ?? "—",
+        registration_no: registrationByStudent.get(row.student.student_id) ?? null,
+        gender: row.student.gender,
+        class_id: classId,
+        class_name: classId ? classById.get(classId) ?? "—" : "—",
+        stream_id: row.student.stream_id,
+        stream_name: row.student.stream_name,
+        rank: row.rank,
+        avg: row.avg,
+        grade: row.grade,
+        points: row.student.total_points,
+        division: row.student.division,
+        divisionCode: row.divisionCode,
+        incomplete: row.student.incomplete,
+        subjects: row.student.subjects.map((s) => ({
+          subject_code: s.subject_code,
+          subject_name: s.subject_name,
+          score: s.total_score,
+          grade: s.grade,
+          points: s.points,
+          is_absent: s.is_absent,
+        })),
+      };
+    })
+    .filter((row) => !needle || (row.registration_no ?? "").toLowerCase().includes(needle));
 
   return NextResponse.json({
     exam: {

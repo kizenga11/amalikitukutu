@@ -116,6 +116,7 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
 
   const [years, setYears] = useState<{ id: string; label: string }[]>([]);
   const [forms, setForms] = useState<FormOption[]>([]);
+  const [formsByYear, setFormsByYear] = useState<Record<string, string[]>>({});
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState("");
 
@@ -176,23 +177,32 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
         const response = await fetch(`/api/best-student?${params.toString()}`, {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
-        const data2 = (await response.json()) as { years?: { id: string; label: string }[]; forms?: FormOption[]; error?: string };
+        const data2 = (await response.json()) as {
+          years?: { id: string; label: string }[];
+          activeYear?: string;
+          forms?: FormOption[];
+          formsByYear?: Record<string, string[]>;
+          error?: string;
+        };
         if (!active) return;
         if (!response.ok) {
           setOptionsError(data2.error ?? "Could not load forms.");
         } else {
           const availableYears = data2.years ?? [];
+          const formOptions = data2.forms ?? [];
+          const yearForms = data2.formsByYear ?? {};
           setYears(availableYears);
-          setForms(data2.forms ?? []);
-          const nowYear = String(new Date().getFullYear());
-          setYear(
+          setForms(formOptions);
+          setFormsByYear(yearForms);
+          const initialYear =
             scopeYear ||
-              availableYears.find((y) => y.id === nowYear)?.id ||
-              availableYears.find((y) => y.id === currentYearId)?.id ||
-              availableYears[availableYears.length - 1]?.id ||
-              "",
-          );
-          setClassId(scopeClassId);
+            (data2.activeYear && availableYears.some((y) => y.id === data2.activeYear) ? data2.activeYear : "") ||
+            availableYears.find((y) => y.id === currentYearId)?.id ||
+            availableYears[availableYears.length - 1]?.id ||
+            "";
+          setYear(initialYear);
+          const initialFormId = yearForms[initialYear]?.find((id) => formOptions.some((f) => f.class_id === id)) ?? "";
+          setClassId(scopeClassId || initialFormId);
           setStreamId(scopeStreamId);
         }
       } catch {
@@ -248,7 +258,14 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
     };
   }, [year, classId, token, apiGet, scopeStreamId]);
 
-  const selectedForm = forms.find((form) => form.class_id === classId) ?? null;
+  const visibleForms = useMemo(() => {
+    const allowedIds = formsByYear[year];
+    if (!allowedIds?.length) return forms;
+    const filtered = forms.filter((form) => allowedIds.includes(form.class_id));
+    return filtered.length > 0 ? filtered : forms;
+  }, [forms, formsByYear, year]);
+
+  const selectedForm = visibleForms.find((form) => form.class_id === classId) ?? forms.find((form) => form.class_id === classId) ?? null;
 
   function resetReport() {
     setPayload(null);
@@ -462,7 +479,16 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
             <div className="bs-filter-row">
               <label className="res-field">
                 <span className="res-field-label">Academic Year</span>
-                <select className="res-select" value={year} disabled={scoped} onChange={(event) => { setYear(event.target.value); setClassId(""); setStreamId(""); setExams([]); setSelectedExamIds([]); resetReport(); }}>
+                <select className="res-select" value={year} disabled={scoped} onChange={(event) => {
+                  const nextYear = event.target.value;
+                  const nextFormId = formsByYear[nextYear]?.find((id) => forms.some((f) => f.class_id === id)) ?? "";
+                  setYear(nextYear);
+                  setClassId(nextFormId);
+                  setStreamId("");
+                  setExams([]);
+                  setSelectedExamIds([]);
+                  resetReport();
+                }}>
                   <option value="">— Select year —</option>
                   {years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}
                 </select>
@@ -472,7 +498,7 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
                 <span className="res-field-label">Form</span>
                 <select className="res-select" value={classId} disabled={scoped} onChange={(event) => { setClassId(event.target.value); setStreamId(""); setExams([]); setSelectedExamIds([]); resetReport(); }}>
                   <option value="">— Select form —</option>
-                  {forms.map((form) => <option key={form.class_id} value={form.class_id}>{form.class_name}</option>)}
+                  {visibleForms.map((form) => <option key={form.class_id} value={form.class_id}>{form.class_name}</option>)}
                 </select>
               </label>
 

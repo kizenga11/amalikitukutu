@@ -105,10 +105,11 @@ function ResultsView() {
         const requestedExamId = searchParams.get("exam") ?? "";
         const requestedExam = list.find((exam) => exam.id === requestedExamId);
         const requestedYear = searchParams.get("year") ?? "";
+        const activeHasExams = list.some((exam) => exam.academic_year === active);
         const initialYear =
           requestedYear && years.includes(requestedYear)
             ? requestedYear
-            : requestedExam?.academic_year || active || years[0] || "";
+            : requestedExam?.academic_year || (activeHasExams ? active : "") || years[0] || "";
         const initialExams = list.filter((exam) => exam.academic_year === initialYear);
         const initialExamId =
           requestedExam && requestedExam.academic_year === initialYear
@@ -270,7 +271,7 @@ function ResultsView() {
               Rudi kwenye Tovuti
             </button>
             <h2 className="results-title">Matokeo ya Mitihani</h2>
-            <p className="results-subtitle">Chagua mwaka wa masomo na mtihani, kisha tafuta kwa namba ya usajili ya mwanafunzi.</p>
+            <p className="results-subtitle">Chagua mwaka wa masomo na mtihani, kisha tafuta kwa namba ya usajili. Mwaka ukibadilika, matokeo yanaonyesha darasa na mkondo mwanafunzi alikuwa nao mwaka huo.</p>
           </div>
 
           <div className="results-filters">
