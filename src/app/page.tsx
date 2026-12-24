@@ -7,6 +7,7 @@ import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import ChristmasGreeting from "@/components/christmas-greeting";
 import SubjectCatalog from "@/components/subject-catalog";
+import LandingAnnouncements from "@/components/landing-announcements";
 
 const Dashboard = dynamic(() => import("@/components/dashboard"), {
   ssr: false,
@@ -438,19 +439,23 @@ export default function Home() {
 
       <section className="section section-alt" id="announcements">
         <div className="container">
-          <h2 className="section-title">Latest Announcements</h2>
-          <div className="grid">
-            {announcement ? (
-              <div className="card announcement">
-                <div className="date-badge">{formatDateRange(announcement.start_date, announcement.end_date)}</div>
-                <h3>{announcement.name}</h3>
-                <p>Matokeo ya mtihani huu yamechapishwa. Bonyeza Angalia Matokeo kuona matokeo kamili.</p>
-                <a href={`/results?exam=${announcement.id}&year=${announcement.academic_year}`} className="btn btn-sm">Angalia Matokeo</a>
+          <h2 className="section-title">Matangazo / Announcements</h2>
+          <LandingAnnouncements
+            fallback={
+              <div className="grid">
+                {announcement ? (
+                  <div className="card announcement">
+                    <div className="date-badge">{formatDateRange(announcement.start_date, announcement.end_date)}</div>
+                    <h3>{announcement.name}</h3>
+                    <p>Matokeo ya mtihani huu yamechapishwa. Bonyeza Angalia Matokeo kuona matokeo kamili.</p>
+                    <a href={`/results?exam=${announcement.id}&year=${announcement.academic_year}`} className="btn btn-sm">Angalia Matokeo</a>
+                  </div>
+                ) : (
+                  <div className="card"><p>Hakuna matangazo kwa sasa / No announcements available at the moment.</p></div>
+                )}
               </div>
-            ) : (
-              <div className="card"><p>No announcements available at the moment.</p></div>
-            )}
-          </div>
+            }
+          />
         </div>
       </section>
 

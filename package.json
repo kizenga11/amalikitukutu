@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "connect:supabase": "node scripts/connect-supabase.mjs",
-    "setup:comments": "node scripts/setup-greeting-comments.mjs"
+    "setup:comments": "node scripts/setup-greeting-comments.mjs",
+    "setup:announcements": "node scripts/setup-announcements.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

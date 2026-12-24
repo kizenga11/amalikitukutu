@@ -243,6 +243,39 @@ button:disabled, select:disabled { cursor: not-allowed; }
 }
 .site-landing .card > svg { width: 2rem; height: 2rem; color: var(--lp-primary-light); margin-bottom: 10px; }
 
+/* Staff-published announcements on the landing page */
+.site-landing .ann-public-grid {
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px;
+}
+.site-landing .ann-public-card {
+	display: flex; flex-direction: column; align-items: flex-start;
+	border-left: 5px solid var(--lp-accent);
+}
+.site-landing .ann-public-card--pinned { border-left-color: var(--lp-gold, #d4a017); }
+.site-landing .ann-public-card img {
+	width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;
+}
+.site-landing .ann-public-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.site-landing .ann-public-badges .date-badge { margin-bottom: 0; }
+.site-landing .ann-public-category {
+	background: var(--primary-soft); color: var(--lp-primary);
+	padding: 5px 12px; border-radius: 30px; font-size: .75rem; font-weight: 600;
+}
+.site-landing .ann-public-pin {
+	background: #fff8e6; color: #946200; padding: 5px 12px; border-radius: 30px;
+	font-size: .75rem; font-weight: 600;
+}
+.site-landing .ann-public-body {
+	white-space: pre-wrap; line-height: 1.6; margin-bottom: 16px;
+}
+.site-landing .ann-public-attachment {
+	display: inline-block; margin-bottom: 14px; font-size: .85rem; font-weight: 600;
+	color: var(--lp-primary); text-decoration: underline; word-break: break-word;
+}
+.site-landing .ann-public-meta {
+	margin-top: auto; padding-top: 12px; font-size: .75rem; color: #71717a;
+}
+
 /* Results section */
 .site-landing .results-section {
 	background: linear-gradient(135deg, #f4f4f5 0%, #edf3ef 100%); padding: 60px 20px;

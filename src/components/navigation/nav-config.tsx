@@ -33,6 +33,7 @@ export function resolveRole(value: unknown): Role {
 /* ---- Nav keys (unchanged from the original app) ---- */
 export type NavKey =
   | "dashboard"
+  | "announcements"
   | "students"
   | "studentlogins"
   | "staff"
@@ -70,7 +71,7 @@ export function isNavKey(value: unknown): value is NavKey {
   return (
     typeof value === "string" &&
     [
-      "dashboard", "students", "studentlogins", "staff", "classes", "academic", "reports", "enrollment",
+      "dashboard", "announcements", "students", "studentlogins", "staff", "classes", "academic", "reports", "enrollment",
       "reportcard", "compare", "combined", "beststudent", "certificates", "analysis", "exams",
       "streamstudents", "streamsubjects", "streamresults", "streamreports",
       "streambeststudent", "streamcertificates", "streamteachers", "attendance", "lessonplans", "assignments", "notes", "sms", "settings",
@@ -122,6 +123,7 @@ export const navIcons = {
   bestStudent: <Icon paths={<><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" /><path d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978" /><path d="M18 9h1.5a1 1 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /><path d="M6 9H4.5a1 1 0 0 1 0-5H6" /></>} />,
   analysis: <Icon paths={<><path d="M3 3v18h18" /><rect x="7" y="10" width="3" height="8" /><rect x="12" y="6" width="3" height="12" /><rect x="17" y="13" width="3" height="5" /></>} />,
   sms: <Icon paths={<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8" /><path d="M8 13h5" /></>} />,
+  announcements: <Icon paths={<><path d="m3 11 18-5v12L3 14v-3Z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /><path d="M15 14v5a2 2 0 0 0 4 0v-3" /></>} />,
   chevron: <Icon paths={<><path d="m6 9 6 6 6-6" /></>} />,
   chevronRight: <Icon paths={<><path d="m9 18 6-6-6-6" /></>} />,
   close: <Icon paths={<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>} />,
@@ -144,6 +146,13 @@ export const menuConfig: MenuEntry[] = [
     label: "Dashboard",
     icon: navIcons.dashboard,
     roles: ALL_ROLES,
+  },
+  {
+    kind: "link",
+    key: "announcements",
+    label: "Matangazo / Announcements",
+    icon: navIcons.announcements,
+    roles: ["Headmaster", "Academic", "Teacher"],
   },
   {
     kind: "group",

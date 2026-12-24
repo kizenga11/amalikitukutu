@@ -42,6 +42,7 @@ const MkondoWangu = dynamic(() => import("@/components/mkondo-wangu"), { ssr: fa
 const TimetableView = dynamic(() => import("@/components/timetable/timetable-view"), { ssr: false, loading: PageLoading });
 const TeacherAssignments = dynamic(() => import("@/components/teacher-assignments"), { ssr: false, loading: PageLoading });
 const TeacherStudyNotes = dynamic(() => import("@/components/teacher-study-notes"), { ssr: false, loading: PageLoading });
+const AnnouncementsManager = dynamic(() => import("@/components/announcements-manager"), { ssr: false, loading: PageLoading });
 import type { TimetableSection } from "@/components/timetable/timetable-view";
 import { fetchAcademicSettings, fetchDashboardData, fetchSchoolInfo, fetchWhatsappLinks, saveAcademicSettings, saveSchoolInfo, saveWhatsappLinks, type DashboardData, type SchoolInfo, type WhatsappLinks } from "@/lib/school-api";
 import { DEFAULT_SCHOOL_INFO, DEFAULT_WHATSAPP_LINKS } from "@/lib/school-api";
@@ -358,6 +359,9 @@ export default function Dashboard({
               activePeriod={activePeriod}
             />
           ))}
+          {effectiveActive === "announcements" && (
+            <AnnouncementsManager />
+          )}
           {effectiveActive === "settings" && (
             <SettingsPanel active={activePeriod} onSave={applyPeriod} />
           )}
