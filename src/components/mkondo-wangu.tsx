@@ -9,6 +9,7 @@ import StudentReportCard from "@/components/student-report-card";
 import StreamResults from "@/components/stream-results";
 import BestStudentYearly from "@/components/best-student-yearly";
 import AwardCertificates from "@/components/award-certificates";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 
 export type StreamTeacherSection = "students" | "subjects" | "results" | "reports" | "beststudent" | "certificates";
 
@@ -17,7 +18,6 @@ interface Props {
   assignments: StreamTeacherAssignment[];
   selectedStreamId: string;
   onSelectStream: (streamId: string) => void;
-  year: string;
   term: StreamTeacherTerm;
 }
 
@@ -26,9 +26,9 @@ export default function MkondoWangu({
   assignments,
   selectedStreamId,
   onSelectStream,
-  year,
   term,
 }: Props) {
+  const { year } = useResultsYear();
   const yearAssignments = assignments.filter((assignment) => assignment.academic_year_id === year);
   const selected =
     yearAssignments.find((assignment) => assignment.stream_id === selectedStreamId) ??
@@ -38,7 +38,10 @@ export default function MkondoWangu({
   if (!selected) {
     return (
       <div className="stream-teacher-page">
-        <div className="st-empty-state">No stream is assigned to you for {year}.</div>
+        <ResultsEmptyState
+          title={`Hakuna mkondo uliopewa kwa mwaka wa ${year}`}
+          message="Chagua mwaka mwingine juu, au rudi nyuma kwenye dashboard."
+        />
       </div>
     );
   }
@@ -73,7 +76,7 @@ export default function MkondoWangu({
 
       {section === "students" && <StudentsManagement scope={scope} />}
       {section === "subjects" && <SubjectManagement scope={scope} />}
-      {section === "results" && <StreamResults streamId={selected.stream_id} year={year} />}
+      {section === "results" && <StreamResults streamId={selected.stream_id} />}
       {section === "reports" && <StudentReportCard scope={scope} role="Teacher" />}
       {section === "beststudent" && (
         <BestStudentYearly key={`${scope.classId}-${scope.streamId}-${scope.year}`} scope={scope} />

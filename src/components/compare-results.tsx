@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import TeacherExamCompare from "@/components/teacher-exam-compare";
 import {
   buildClassResults,
@@ -179,10 +180,12 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
     [exams],
   );
 
+  const { year } = useResultsYear();
+
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true }),
+      fetchExams({ search: "", page: 1, pageSize: 100, year }),
       fetchGradingSettings(),
       fetchSchoolInfo(),
     ])
@@ -194,19 +197,17 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
         setExams(eligible);
         setSettings(grading);
         setSchoolInfo(info);
-        if (eligible.length >= 2) {
-          setCurrentExamId(eligible[eligible.length - 1].id);
-          setPreviousExamId(eligible[eligible.length - 2].id);
-        } else if (eligible.length === 1) {
-          setCurrentExamId(eligible[0].id);
-        }
+        setCurrentExamId((current) => eligible.some((exam) => exam.id === current) ? current : (eligible[eligible.length - 1]?.id ?? ""));
+        setPreviousExamId((current) => eligible.some((exam) => exam.id === current)
+          ? current
+          : (eligible.length >= 2 ? eligible[eligible.length - 2].id : ""));
       })
       .catch(() => active && setError("Could not load exam data from the database."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     if (!teacherId) return;
@@ -477,7 +478,15 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
   }, [currentReport, previousReport]);
 
   if (loading) return <div className="me-loading"><Spinner size={20} /></div>;
-  if (error) return <div className="st-empty-state">{error}</div>;
+  if (error) return <ResultsEmptyState title="Imeshindikana kupakia data ya mitihani" message={error} />;
+  if (exams.length === 0) {
+    return (
+      <ResultsEmptyState
+        title={`Hakuna mitihani ya kulinganisha kwa mwaka wa ${year}`}
+        message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+      />
+    );
+  }
 
   const noData = !currentReport || !currentExam;
   const teacherNoSubjects = isTeacher && marksLoading === false && mySubjectRows.length === 0;
@@ -535,7 +544,10 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
 
       {marksLoading ? <div className="me-loading"><Spinner size={20} /></div> : (
         noData ? (
-          <div className="st-empty-state">Not enough exams for comparison. Make sure there are at least two exams.</div>
+          <ResultsEmptyState
+            title="Mitihani haitoshi kwa ulinganisho"
+            message="Chagua mwaka wenye angalau mitihani miwili iliyochapishwa, au rudi nyuma."
+          />
         ) : (
           <div className="result-paper">
             <header className="result-header cmp-report-header">

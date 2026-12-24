@@ -26,6 +26,7 @@ import {
 } from "@/lib/school-api";
 import { errorMessage } from "@/lib/errors";
 import { ListRowSkeleton, Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import Isal from "@/components/isal";
 
 type ToastType = "success" | "warning";
@@ -153,11 +154,13 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
     return () => clearTimeout(timer);
   }, [search]);
 
+  const { year } = useResultsYear();
+
   const loadPage = useCallback(async () => {
     setLoading(true);
     setDbError(false);
     try {
-      const result = await fetchExams({ search: debouncedSearch, page, pageSize: PAGE_SIZE });
+      const result = await fetchExams({ search: debouncedSearch, page, pageSize: PAGE_SIZE, year });
       setExams(result.rows);
       setTotal(result.total);
     } catch {
@@ -167,7 +170,7 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, page]);
+  }, [debouncedSearch, page, year]);
 
   useEffect(() => {
     let active = true;
@@ -175,7 +178,7 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
       setLoading(true);
       setDbError(false);
       try {
-        const result = await fetchExams({ search: debouncedSearch, page, pageSize: PAGE_SIZE });
+        const result = await fetchExams({ search: debouncedSearch, page, pageSize: PAGE_SIZE, year });
         if (!active) return;
         setExams(result.rows);
         setTotal(result.total);
@@ -189,7 +192,7 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
       }
     })();
     return () => { active = false; };
-  }, [debouncedSearch, page]);
+  }, [debouncedSearch, page, year]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -763,7 +766,10 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
               {/* Mobile: simple exam cards */}
               <div className="me-mobile-exams">
                 {visibleExams.length === 0 && (
-                  <div className="sm-empty">{isTeacher ? "No exams available." : "No exams registered yet."}</div>
+                  <ResultsEmptyState
+                    title={`Hakuna mitihani kwa mwaka wa ${year}`}
+                    message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+                  />
                 )}
                 {visibleExams.map((row) => (
                   <div className="me-ecard" key={row.id}>
@@ -833,7 +839,10 @@ export default function ExamManagement({ teacherId, role }: { teacherId?: string
                 </thead>
                 <tbody>
                   {visibleExams.length === 0 && (
-                    <tr><td colSpan={6} className="sm-empty">{isTeacher ? "No exams available." : "No exams registered yet."}</td></tr>
+                    <tr><td colSpan={6}><ResultsEmptyState
+                      title={`Hakuna mitihani kwa mwaka wa ${year}`}
+                      message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+                    /></td></tr>
                   )}
                   {visibleExams.map((row) => (
                     <tr key={row.id}>

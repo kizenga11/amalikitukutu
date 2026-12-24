@@ -9,6 +9,7 @@ import {
   type EnrollmentStreamStat,
   type SchoolInfo,
 } from "@/lib/school-api";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 
 function number(value: number): string {
   return value.toLocaleString("en-US");
@@ -27,10 +28,11 @@ export default function StudentEnrollmentStatistics() {
   const [printAllSubjects, setPrintAllSubjects] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { year } = useResultsYear();
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchEnrollmentStatistics(), fetchSchoolInfo()])
+    Promise.all([fetchEnrollmentStatistics(year), fetchSchoolInfo()])
       .then(([statistics, schoolInfo]) => {
         if (!active) return;
         setData(statistics);
@@ -45,7 +47,7 @@ export default function StudentEnrollmentStatistics() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   const selectedSubject = useMemo(
     () => data?.subjects.find((subject) => subject.subjectId === selectedSubjectId) ?? null,
@@ -90,13 +92,17 @@ export default function StudentEnrollmentStatistics() {
     return <div className="enrollment-report enrollment-state">Loading enrollment statistics…</div>;
   }
   if (error) {
-    return <div className="enrollment-report enrollment-state enrollment-state--error">{error}</div>;
+    return <ResultsEmptyState title="Imeshindikana kupakia ripoti ya usajili" message={error} />;
   }
   if (!data || data.total === 0) {
     return (
       <div className="enrollment-report">
         <ReportHeader school={school} generatedDate={generatedDate} />
-        <div className="enrollment-empty">No student enrollment data is available for this report.</div>
+        <div className="enrollment-empty">Hakuna data ya usajili kwa mwaka wa {year}.</div>
+        <ResultsEmptyState
+          title={`Hakuna usajili kwa mwaka wa ${year}`}
+          message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+        />
       </div>
     );
   }

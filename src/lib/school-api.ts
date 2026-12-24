@@ -499,8 +499,8 @@ export interface EnrollmentStatistics {
   total: number;
 }
 
-export async function fetchEnrollmentStatistics(): Promise<EnrollmentStatistics> {
-  const activeYear = await loadActiveYearId(supabase);
+export async function fetchEnrollmentStatistics(year?: string): Promise<EnrollmentStatistics> {
+  const activeYear = year && /^\d{4}$/.test(year) ? year : await loadActiveYearId(supabase);
   const [classes, studentsResult, subjectsResult, assignmentsResult] = await Promise.all([
     fetchClassesWithStreams(),
     supabase.from("students").select("id, gender, class_id, stream_id").eq("status", "Active"),
@@ -1163,6 +1163,30 @@ export interface ExamListParams {
   pageSize: number;
   /** When true, only exams of the active academic year are returned. */
   scopeToActiveYear?: boolean;
+  /** Fetch exams belonging to a specific academic year (from start_date). */
+  year?: string;
+}
+
+/** Years that have exams in the database, plus the configured active year. */
+export async function fetchExamYears(): Promise<{
+  years: string[];
+  activeYear: string;
+  exams: { id: string; name: string; start_date: string; status: string }[];
+}> {
+  const [activeYear, result] = await Promise.all([
+    loadActiveYearId(supabase),
+    supabase
+      .from("exams")
+      .select("id, name, start_date, status")
+      .order("start_date", { ascending: false }),
+  ]);
+  if (result.error) throw result.error;
+  const exams = ((result.data ?? []) as { id: string; name: string; start_date: string; status: string }[])
+    .filter((exam) => exam.status !== "draft" && /^\d{4}-\d{2}-\d{2}/.test(exam.start_date));
+  const years = Array.from(new Set([...exams.map((exam) => examYearOf(exam.start_date)), activeYear]))
+    .filter((year) => /^\d{4}$/.test(year))
+    .sort((a, b) => b.localeCompare(a));
+  return { years, activeYear, exams };
 }
 
 export async function fetchExams(params: ExamListParams): Promise<{ rows: DbExamRow[]; total: number }> {
@@ -1171,8 +1195,8 @@ export async function fetchExams(params: ExamListParams): Promise<{ rows: DbExam
     .select("*", { count: "exact" })
     .order("created_at", { ascending: false });
 
-  if (params.scopeToActiveYear) {
-    const year = await loadActiveYearId(supabase);
+  const year = params.year ?? (params.scopeToActiveYear ? await loadActiveYearId(supabase) : "");
+  if (year && /^\d{4}$/.test(year)) {
     query = query
       .gte("start_date", `${year}-01-01`)
       .lt("start_date", `${Number(year) + 1}-01-01`);

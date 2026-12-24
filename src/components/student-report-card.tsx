@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { formatExamDate, ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import AutoGrowTextarea from "@/components/auto-grow-textarea";
 import {
   buildClassResults,
@@ -566,8 +567,9 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
   const [signatureLoading, setSignatureLoading] = useState(false);
   const [signatureError, setSignatureError] = useState("");
   const [signPadRole, setSignPadRole] = useState<ReportSignerRole | null>(null);
+  const { year: selectedYear } = useResultsYear();
   const scopedStreamId = scope?.streamId ?? "";
-  const scopedYear = scope?.year ?? "";
+  const scopedYear = scope?.year ?? selectedYear;
   const scopedTerm = scope?.term;
   const signerRole = signerRoleFor(role ?? (scope ? "Teacher" : undefined));
 
@@ -589,7 +591,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
           .map(reportExamFromScoped)
           .sort((a, b) => a.start_date.localeCompare(b.start_date));
       } else {
-        const examResult = await fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true });
+        const examResult = await fetchExams({ search: "", page: 1, pageSize: 100, year: selectedYear });
         eligible = examResult.rows
           .filter((exam) => exam.status !== "draft")
           .sort((a, b) => a.start_date.localeCompare(b.start_date));
@@ -625,7 +627,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
     return () => {
       active = false;
     };
-  }, [scopedStreamId, scopedYear, scopedTerm]);
+  }, [scopedStreamId, scopedYear, scopedTerm, selectedYear]);
 
   useEffect(() => {
     let active = true;
@@ -918,10 +920,15 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
   }
 
   if (loading) return <div className="me-loading"><Spinner size={20} /></div>;
-  if (error) return <div className="st-empty-state">{error}</div>;
+  if (error) return <ResultsEmptyState title="Imeshindikana kupakia ripoti" message={error} />;
   if (marksLoading || !marksReady) return <div className="me-loading"><Spinner size={20} /></div>;
   if (!currentData || !currentClass || !currentExam) {
-    return <div className="st-empty-state">Hakuna mitihani, madarasa au wanafunzi kwa ripoti za matokeo.</div>;
+    return (
+      <ResultsEmptyState
+        title={`Hakuna mitihani ya ripoti kwa mwaka wa ${scopedYear || selectedYear}`}
+        message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+      />
+    );
   }
 
   return (
@@ -952,7 +959,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
         )}
         <label className="res-field"><span className="res-field-label">Mtihani</span>
           <select className="res-select" value={selectedExamId} onChange={(event) => { setSelectedExamId(event.target.value); setSelectedClassId(""); setSelectedStudentId(""); setSaveState("idle"); }}>
-            {exams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {exams.map((item) => <option key={item.id} value={item.id}>{item.name} ({formatExamDate(item.start_date)})</option>)}
           </select>
         </label>
         <label className="res-field"><span className="res-field-label">Darasa / Kidato</span>

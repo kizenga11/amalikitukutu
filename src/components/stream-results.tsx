@@ -4,6 +4,7 @@ import "./stream-teacher.css";
 
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { formatExamDate, ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import {
   buildClassResults,
   buildSchoolReport,
@@ -21,14 +22,14 @@ import {
 
 interface Props {
   streamId: string;
-  year: string;
 }
 
 function displayNumber(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export default function StreamResults({ streamId, year }: Props) {
+export default function StreamResults({ streamId }: Props) {
+  const { year } = useResultsYear();
   const [exams, setExams] = useState<StreamExam[]>([]);
   const [examId, setExamId] = useState("");
   const [data, setData] = useState<ScopedExamMarks | null>(null);
@@ -120,7 +121,7 @@ export default function StreamResults({ streamId, year }: Props) {
           <div className="page-head-right">
             <select className="cm-input cm-input--sm" value={examId} onChange={(event) => setExamId(event.target.value)}>
               {exams.map((exam) => (
-                <option key={exam.id} value={exam.id}>{exam.name}</option>
+                <option key={exam.id} value={exam.id}>{exam.name} ({formatExamDate(exam.start_date)})</option>
               ))}
             </select>
           </div>
@@ -130,11 +131,17 @@ export default function StreamResults({ streamId, year }: Props) {
       {error && <div className="stream-note" style={{ borderColor: "#fecaca", background: "#fef2f2", color: "#b91c1c" }}>{error}</div>}
 
       {exams.length === 0 ? (
-        <div className="st-empty-state">No published exams for your class yet.</div>
+        <ResultsEmptyState
+          title={`Hakuna mitihani iliyochapishwa kwa mwaka wa ${year}`}
+          message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+        />
       ) : loadingMarks ? (
         <div className="me-loading"><Spinner size={20} /></div>
       ) : !data || !report ? (
-        <div className="st-empty-state">No marks to show for this exam.</div>
+        <ResultsEmptyState
+          title="Hakuna alama za kuonyesha kwa mtihani huu"
+          message="Chagua mtihani mwingine, mwaka mwingine, au rudi nyuma."
+        />
       ) : (
         <>
           <div className="stream-kpis">

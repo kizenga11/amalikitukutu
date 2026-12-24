@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import {
   fetchExamAttendance,
   fetchExams,
@@ -135,10 +136,11 @@ export default function ExamAttendance({ teacherId }: { teacherId?: string }) {
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
 
   const isTeacher = !!teacherId;
+  const { year } = useResultsYear();
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true }), fetchSchoolInfo()])
+    Promise.all([fetchExams({ search: "", page: 1, pageSize: 100, year }), fetchSchoolInfo()])
       .then(([examResult, info]) => {
         if (!active) return;
         const eligible = isTeacher ? examResult.rows.filter((exam) => exam.status !== "draft") : examResult.rows;
@@ -150,7 +152,7 @@ export default function ExamAttendance({ teacherId }: { teacherId?: string }) {
     return () => {
       active = false;
     };
-  }, [isTeacher]);
+  }, [isTeacher, year]);
 
   useEffect(() => {
     if (!teacherId) return;
@@ -303,7 +305,10 @@ export default function ExamAttendance({ teacherId }: { teacherId?: string }) {
                   <Spinner size={20} />
                 </div>
               ) : exams.length === 0 ? (
-                <div className="st-empty-state">No exams registered. Register an exam first.</div>
+                <ResultsEmptyState
+                  title={`Hakuna mitihani kwa mwaka wa ${year}`}
+                  message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma kuandikisha mtihani."
+                />
               ) : (
                 <div className="me-grid att-no-print">
                   {exams.map((exam) => (

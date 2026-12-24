@@ -2,8 +2,9 @@
 
 import "./combined-results.css";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import { supabase } from "@/lib/supabase";
 import { fetchSchoolInfo, type SchoolInfo } from "@/lib/school-api";
 import { DEFAULT_GRADE_BOUNDARIES, computeGradeAndPoints } from "@/lib/grading";
@@ -66,12 +67,12 @@ export default function CombinedResults() {
   const [token, setToken] = useState<string | null>(null);
   const [schoolInfo, setSchoolInfo] = useState<SchoolInfo | null>(null);
 
-  const [years, setYears] = useState<{ id: string; label: string }[]>([]);
   const [forms, setForms] = useState<FormOption[]>([]);
+  const [formsByYear, setFormsByYear] = useState<Record<string, string[]>>({});
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState("");
 
-  const [year, setYear] = useState("");
+  const { year } = useResultsYear();
   const [classId, setClassId] = useState("");
   const [streamId, setStreamId] = useState("");
 
@@ -115,14 +116,24 @@ export default function CombinedResults() {
         const response = await fetch("/api/combined-results?action=options", {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
-        const data2 = (await response.json()) as { years?: { id: string; label: string }[]; forms?: FormOption[]; error?: string };
+        const data2 = (await response.json()) as {
+          forms?: FormOption[];
+          formsByYear?: Record<string, string[]>;
+          error?: string;
+        };
         if (!active) return;
         if (!response.ok) {
           setOptionsError(data2.error ?? "Could not load forms.");
         } else {
-          setYears(data2.years ?? []);
-          setForms(data2.forms ?? []);
-          setYear(data2.years?.[data2.years.length - 1]?.id ?? "");
+          const formOptions = data2.forms ?? [];
+          const formsByYearMap = data2.formsByYear ?? {};
+          setForms(formOptions);
+          setFormsByYear(formsByYearMap);
+          setClassId(
+            formsByYearMap[year]?.find((id) => formOptions.some((form) => form.class_id === id))
+              ?? formOptions[0]?.class_id
+              ?? "",
+          );
         }
       } catch {
         if (active) setOptionsError("Could not reach the server.");
@@ -133,7 +144,7 @@ export default function CombinedResults() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     fetchSchoolInfo()
@@ -185,7 +196,7 @@ export default function CombinedResults() {
       if (!active) return;
       setLoadingStudents(true);
       try {
-        const params: Record<string, string> = { action: "students", classId };
+        const params: Record<string, string> = { action: "students", year, classId };
         if (streamId) params.streamId = streamId;
         const response = await apiGet(params);
         const data = (await response.json()) as { students?: StudentOption[]; error?: string };
@@ -212,7 +223,13 @@ export default function CombinedResults() {
     return () => {
       active = false;
     };
-  }, [classId, streamId, token, apiGet]);
+  }, [classId, streamId, token, apiGet, year]);
+
+  const yearFormIds = useMemo(() => formsByYear[year] ?? [], [formsByYear, year]);
+  const formsForYear = useMemo(
+    () => (yearFormIds.length > 0 ? forms.filter((form) => yearFormIds.includes(form.class_id)) : forms),
+    [forms, yearFormIds],
+  );
 
   const selectedForm = forms.find((form) => form.class_id === classId) ?? null;
 
@@ -362,7 +379,7 @@ export default function CombinedResults() {
   if (optionsError) {
     return (
       <div className="cr-page">
-        <p className="cr-message" role="alert">{optionsError}</p>
+        <ResultsEmptyState title="Imeshindikana kupakia taarifa za matokeo" message={optionsError} />
       </div>
     );
   }
@@ -385,18 +402,10 @@ export default function CombinedResults() {
       <div className="cr-controls">
         <div className="cr-controls-row">
           <label className="cr-field">
-            <span>Academic year</span>
-            <select value={year} onChange={(event) => { setYear(event.target.value); clearExams(); resetReport(); }}>
-              <option value="">Select year</option>
-              {years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}
-            </select>
-          </label>
-
-          <label className="cr-field">
             <span>Form / class</span>
             <select value={classId} onChange={(event) => { setClassId(event.target.value); setStreamId(""); clearExams(); clearStudents(); resetReport(); }}>
               <option value="">Select form</option>
-              {forms.map((form) => <option key={form.class_id} value={form.class_id}>{form.class_name}</option>)}
+              {formsForYear.map((form) => <option key={form.class_id} value={form.class_id}>{form.class_name}</option>)}
             </select>
           </label>
 
@@ -421,7 +430,10 @@ export default function CombinedResults() {
             {loadingExams ? (
               <div className="me-loading"><Spinner size={18} /></div>
             ) : exams.length === 0 ? (
-              <p className="cr-hint">No exams with results for this year and form.</p>
+              <ResultsEmptyState
+                title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
+                message="Chagua mwaka au darasa lingine, au rudi nyuma."
+              />
             ) : (
               <div className="cr-list">
                 {exams.map((exam) => (

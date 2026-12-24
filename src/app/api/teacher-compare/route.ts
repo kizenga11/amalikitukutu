@@ -17,6 +17,10 @@ import {
   yearRange,
 } from "@/lib/active-year";
 
+function isValidYear(value: string): boolean {
+  return /^\d{4}$/.test(value);
+}
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
@@ -71,7 +75,7 @@ interface TeacherContext {
 
 type AuthorizeResult = { ctx: TeacherContext } | { error: NextResponse };
 
-async function authorize(request: NextRequest): Promise<AuthorizeResult> {
+async function authorize(request: NextRequest, requestedYear?: string): Promise<AuthorizeResult> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
@@ -94,12 +98,12 @@ async function authorize(request: NextRequest): Promise<AuthorizeResult> {
     return { error: NextResponse.json({ error: "This account is not a teacher account." }, { status: 403 }) };
   }
 
-  const activeYear = await loadActiveYearId(admin);
+  const year = isValidYear(requestedYear ?? "") ? requestedYear! : await loadActiveYearId(admin);
   const { data: assignmentRows, error: assignmentError } = await admin
     .from("teaching_assignments")
     .select("subject_id, class_id, subject:subjects(id, code, name, has_practical), class:school_classes(id, name, form_level)")
     .eq("teacher_id", staff.id)
-    .eq("academic_year", activeYear);
+    .eq("academic_year", year);
   if (assignmentError) {
     return { error: NextResponse.json({ error: "Could not load your subjects." }, { status: 500 }) };
   }
@@ -168,8 +172,10 @@ async function examsResponse(ctx: TeacherContext, url: URL): Promise<NextRespons
   if ("error" in allowed) return allowed.error;
   if (allowed.ids.size === 0) return NextResponse.json({ exams: [] });
 
-  const activeYear = await loadActiveYearId(admin);
-  const { start, end } = yearRange(activeYear);
+  const year = isValidYear(url.searchParams.get("year") ?? "")
+    ? url.searchParams.get("year")!
+    : await loadActiveYearId(admin);
+  const { start, end } = yearRange(year);
   const { data, error } = await admin
     .from("exams")
     .select("id, name, start_date, end_date, status")
@@ -275,32 +281,38 @@ async function compareResponse(ctx: TeacherContext, url: URL): Promise<NextRespo
     return NextResponse.json({ error: "The selected exam has no results for this form and subject." }, { status: 400 });
   }
 
+  const requestedYear = url.searchParams.get("year")?.trim() ?? "";
   const activeYear = await loadActiveYearId(admin);
-  const [marksA, marksB, studentsRes, subjectRes, settingsRes, examARes, examBRes, enrolRes] = await Promise.all([
+  const [marksA, marksB, subjectRes, settingsRes, examARes, examBRes] = await Promise.all([
     admin.from("exam_marks").select("student_id, theory_score, practical_score, is_absent").eq("exam_id", examAId).eq("class_id", classId).eq("subject_id", subjectId),
     admin.from("exam_marks").select("student_id, theory_score, practical_score, is_absent").eq("exam_id", examBId).eq("class_id", classId).eq("subject_id", subjectId),
-    admin.from("students").select("id, first_name, middle_name, last_name, gender, stream_id, stream:streams(name)").eq("class_id", classId).or(studentsForExamYearFilter(activeYear)),
     admin.from("subjects").select("id, code, name, has_practical").eq("id", subjectId).maybeSingle(),
     admin.from("academic_settings").select("key, value").in("key", ["grade_boundaries", "competency_thresholds"]),
     admin.from("exams").select("id, name, start_date").eq("id", examAId).maybeSingle(),
     admin.from("exams").select("id, name, start_date").eq("id", examBId).maybeSingle(),
-    admin.from("student_subjects").select("student_id").eq("subject_id", subjectId).eq("academic_year", activeYear),
   ]);
 
-  if (marksA.error || marksB.error || studentsRes.error || settingsRes.error) {
+  if (marksA.error || marksB.error || settingsRes.error) {
     return NextResponse.json({ error: "Could not load results." }, { status: 500 });
   }
 
-  if (
-    !examARes.data ||
-    !examBRes.data ||
-    examYearOf(examARes.data.start_date) !== activeYear ||
-    examYearOf(examBRes.data.start_date) !== activeYear
-  ) {
-    return NextResponse.json(
-      { error: "Results are only available for the active academic year." },
-      { status: 400 },
-    );
+  if (!examARes.data || !examBRes.data) {
+    return NextResponse.json({ error: "The selected exam was not found." }, { status: 400 });
+  }
+  const examYearA = examYearOf(examARes.data.start_date);
+  const examYearB = examYearOf(examBRes.data.start_date);
+  // Historical years are allowed; exams being compared must belong to the same year.
+  if (examYearA !== examYearB || (isValidYear(requestedYear) && examYearA !== requestedYear)) {
+    return NextResponse.json({ error: "Select two exams from the same academic year." }, { status: 400 });
+  }
+  const examYear = isValidYear(examYearA) ? examYearA : activeYear;
+
+  const [studentsRes, enrolRes] = await Promise.all([
+    admin.from("students").select("id, first_name, middle_name, last_name, gender, stream_id, stream:streams(name)").eq("class_id", classId).or(studentsForExamYearFilter(examYear)),
+    admin.from("student_subjects").select("student_id").eq("subject_id", subjectId).eq("academic_year", examYear),
+  ]);
+  if (studentsRes.error) {
+    return NextResponse.json({ error: "Could not load results." }, { status: 500 });
   }
 
   // Only compare students who actually study this subject. When no enrollment
@@ -411,12 +423,12 @@ async function compareResponse(ctx: TeacherContext, url: URL): Promise<NextRespo
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const result = await authorize(request);
-  if ("error" in result) return result.error;
-  const { ctx } = result;
-
   const url = new URL(request.url);
   const action = url.searchParams.get("action") ?? "options";
+  const requestedYear = url.searchParams.get("year")?.trim() ?? "";
+  const result = await authorize(request, requestedYear);
+  if ("error" in result) return result.error;
+  const { ctx } = result;
 
   try {
     if (action === "options") return optionsResponse(ctx);

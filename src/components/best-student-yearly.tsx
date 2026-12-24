@@ -5,8 +5,8 @@ import "./best-student-yearly.css";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import { supabase } from "@/lib/supabase";
-import { currentYearId } from "@/lib/calendar";
 import { fetchSchoolInfo, type SchoolInfo } from "@/lib/school-api";
 import type { StreamTeacherScope } from "@/lib/stream-teacher-api";
 import {
@@ -114,13 +114,16 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
   const [token, setToken] = useState<string | null>(null);
   const [schoolInfo, setSchoolInfo] = useState<SchoolInfo | null>(null);
 
-  const [years, setYears] = useState<{ id: string; label: string }[]>([]);
   const [forms, setForms] = useState<FormOption[]>([]);
   const [formsByYear, setFormsByYear] = useState<Record<string, string[]>>({});
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState("");
 
-  const [year, setYear] = useState("");
+  const { year: contextYear } = useResultsYear();
+  const scopeClassId = scope?.classId ?? "";
+  const scopeStreamId = scope?.streamId ?? "";
+  const scopeYear = scope?.year ?? "";
+  const year = scopeYear || contextYear;
   const [classId, setClassId] = useState("");
   const [streamId, setStreamId] = useState("");
 
@@ -150,10 +153,6 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
     [token],
   );
 
-  const scopeClassId = scope?.classId ?? "";
-  const scopeStreamId = scope?.streamId ?? "";
-  const scopeYear = scope?.year ?? "";
-
   useEffect(() => {
     let active = true;
 
@@ -178,8 +177,6 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
         const data2 = (await response.json()) as {
-          years?: { id: string; label: string }[];
-          activeYear?: string;
           forms?: FormOption[];
           formsByYear?: Record<string, string[]>;
           error?: string;
@@ -188,20 +185,11 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
         if (!response.ok) {
           setOptionsError(data2.error ?? "Could not load forms.");
         } else {
-          const availableYears = data2.years ?? [];
           const formOptions = data2.forms ?? [];
           const yearForms = data2.formsByYear ?? {};
-          setYears(availableYears);
           setForms(formOptions);
           setFormsByYear(yearForms);
-          const initialYear =
-            scopeYear ||
-            (data2.activeYear && availableYears.some((y) => y.id === data2.activeYear) ? data2.activeYear : "") ||
-            availableYears.find((y) => y.id === currentYearId)?.id ||
-            availableYears[availableYears.length - 1]?.id ||
-            "";
-          setYear(initialYear);
-          const initialFormId = yearForms[initialYear]?.find((id) => formOptions.some((f) => f.class_id === id)) ?? "";
+          const initialFormId = yearForms[year]?.find((id) => formOptions.some((f) => f.class_id === id)) ?? "";
           setClassId(scopeClassId || initialFormId);
           setStreamId(scopeStreamId);
         }
@@ -214,7 +202,7 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
     return () => {
       active = false;
     };
-  }, [scopeClassId, scopeStreamId, scopeYear]);
+  }, [scopeClassId, scopeStreamId, scopeYear, year]);
 
   useEffect(() => {
     fetchSchoolInfo()
@@ -419,7 +407,7 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
   }
 
   if (optionsError) {
-    return <div className="st-empty-state">{optionsError}</div>;
+    return <ResultsEmptyState title="Imeshindikana kupakia taarifa za Mwanafunzi Bora" message={optionsError} />;
   }
 
   const scoped = Boolean(scope);
@@ -470,30 +458,14 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
       </div>
 
       {noForms ? (
-        <div className="st-empty-state">
-          {scoped ? "No form was found for your assigned stream." : "No forms have been set up yet."}
-        </div>
+        <ResultsEmptyState
+          title="Hakuna darasa kwa mwaka huu"
+          message={scoped ? "Hakuna darasa lililopatikana kwa mkondo wako." : "Bado hakuna madarasa yaliyowekwa; chagua mwaka mwingine au rudi nyuma."}
+        />
       ) : (
         <>
           <div className="bs-controls no-print">
             <div className="bs-filter-row">
-              <label className="res-field">
-                <span className="res-field-label">Academic Year</span>
-                <select className="res-select" value={year} disabled={scoped} onChange={(event) => {
-                  const nextYear = event.target.value;
-                  const nextFormId = formsByYear[nextYear]?.find((id) => forms.some((f) => f.class_id === id)) ?? "";
-                  setYear(nextYear);
-                  setClassId(nextFormId);
-                  setStreamId("");
-                  setExams([]);
-                  setSelectedExamIds([]);
-                  resetReport();
-                }}>
-                  <option value="">— Select year —</option>
-                  {years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}
-                </select>
-              </label>
-
               <label className="res-field">
                 <span className="res-field-label">Form</span>
                 <select className="res-select" value={classId} disabled={scoped} onChange={(event) => { setClassId(event.target.value); setStreamId(""); setExams([]); setSelectedExamIds([]); resetReport(); }}>
@@ -522,7 +494,10 @@ export default function BestStudentYearly({ scope = null }: Props = {}) {
               {loadingExams ? (
                 <div className="me-loading"><Spinner size={18} /></div>
               ) : exams.length === 0 ? (
-                <p className="bs-hint">No exams with results for this year and form.</p>
+                <ResultsEmptyState
+                  title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
+                  message="Chagua mwaka au darasa lingine juu, au rudi nyuma."
+                />
               ) : (
                 <div className="bs-exam-list">
                   {exams.map((exam) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, formatExamDate, useResultsYear } from "@/components/results-year";
 import {
   buildClassResults,
   buildSchoolReport,
@@ -65,11 +66,12 @@ export default function ResultPage({ role }: { role?: string }) {
   const [pageOrientation, setPageOrientation] = useState<"portrait" | "landscape">("portrait");
 
   const isAdmin = role !== undefined && role !== "Teacher";
+  const { year } = useResultsYear();
 
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true }),
+      fetchExams({ search: "", page: 1, pageSize: 100, year }),
       fetchGradingSettings(),
       fetchSchoolInfo(),
     ])
@@ -79,14 +81,14 @@ export default function ResultPage({ role }: { role?: string }) {
         setExams(eligible);
         setSettings(grading);
         setSchoolInfo(info);
-        setSelectedExamId(eligible[0]?.id ?? "");
+        setSelectedExamId((current) => eligible.some((exam) => exam.id === current) ? current : (eligible[0]?.id ?? ""));
       })
       .catch(() => active && setError("Could not load result settings from the database."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     if (!selectedExamId) return;
@@ -163,8 +165,15 @@ export default function ResultPage({ role }: { role?: string }) {
   const incompletePercent = selectionTotal > 0 ? (incompleteStudents.length / selectionTotal) * 100 : 0;
 
   if (loading) return <div className="me-loading"><Spinner size={20} /></div>;
-  if (error) return <div className="st-empty-state">{error}</div>;
-  if (!exam || !marksData) return <div className="st-empty-state">No exams are available for result viewing.</div>;
+  if (error) return <ResultsEmptyState title="Imeshindikana kupakia matokeo" message={error} />;
+  if (!exam || !marksData) {
+    return (
+      <ResultsEmptyState
+        title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
+        message="Chagua mwaka mwingine wa masomo kwenye kichaguzi cha juu, au rudi nyuma."
+      />
+    );
+  }
 
   const generated = new Date().toLocaleString();
   const heading = `${exam.name} ${displayDate(exam.start_date)}`.toUpperCase();
@@ -186,7 +195,7 @@ export default function ResultPage({ role }: { role?: string }) {
       </div>
 
       <div className="res-toolbar no-print">
-        <label className="res-field"><span className="res-field-label">Exam</span><select className="res-select" value={selectedExamId} onChange={(event) => setSelectedExamId(event.target.value)}>{exams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label className="res-field"><span className="res-field-label">Mtihani / Exam</span><select className="res-select" value={selectedExamId} onChange={(event) => setSelectedExamId(event.target.value)}>{exams.map((item) => <option key={item.id} value={item.id}>{item.name} ({formatExamDate(item.start_date)})</option>)}</select></label>
         <label className="res-field"><span className="res-field-label">Class / Form</span><select className="res-select" value={selectedClassId} onChange={(event) => { setSelectedClassId(event.target.value); setSelectedStream("__all__"); }}>{marksData.classes.map((item) => <option key={item.class_id} value={item.class_id}>{item.class_name}</option>)}</select></label>
         <label className="res-field"><span className="res-field-label">Stream</span><select className="res-select" value={selectedStream} onChange={(event) => setSelectedStream(event.target.value)}><option value="__all__">General / All streams</option>{streams.map((stream) => <option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></label>
         <div className="res-field result-mode-toggle" role="group" aria-label="Result view mode">
@@ -198,7 +207,7 @@ export default function ResultPage({ role }: { role?: string }) {
         </div>
       </div>
 
-      {marksLoading ? <div className="me-loading"><Spinner size={20} /></div> : !classRow || !report ? <div className="st-empty-state">No students found in this selection.</div> : (
+      {marksLoading ? <div className="me-loading"><Spinner size={20} /></div> : !classRow || !report ? <ResultsEmptyState title="Hakuna wanafunzi kwa uchaguzi huu" message="Badilisha mtihani, darasa au mwaka wa masomo, au rudi nyuma." /> : (
         <div className="result-paper">
           <header className="result-header">
             <div>{schoolInfo?.council ? `${schoolInfo.council}${schoolInfo.district ? ` — ${schoolInfo.district}` : ""}` : schoolInfo?.district || "Council"}</div>

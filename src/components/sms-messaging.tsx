@@ -15,6 +15,7 @@ import {
   type ExamStatus,
 } from "@/lib/school-api";
 import { Spinner } from "@/components/loading";
+import { formatExamDate, ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import SmsHistory from "@/components/sms-history";
 
 const ELIGIBLE_EXAM_STATUSES: ExamStatus[] = ["processing", "published"];
@@ -127,16 +128,21 @@ export default function SmsMessaging() {
     };
   }, []);
 
+  const { year } = useResultsYear();
+
   useEffect(() => {
     fetchClassesWithStreams().then(setClasses).catch(() => setClasses([]));
-    fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true })
+    fetchExams({ search: "", page: 1, pageSize: 100, year })
       .then((res) => {
         setExams(res.rows);
-        const first = res.rows.find((exam) => ELIGIBLE_EXAM_STATUSES.includes(exam.status));
-        if (first) setSelectedExamId(first.id);
+        setSelectedExamId((current) =>
+          res.rows.some((exam) => exam.id === current && ELIGIBLE_EXAM_STATUSES.includes(exam.status))
+            ? current
+            : (res.rows.find((exam) => ELIGIBLE_EXAM_STATUSES.includes(exam.status))?.id ?? ""),
+        );
       })
       .catch(() => setExams([]));
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 350);
@@ -492,13 +498,20 @@ export default function SmsMessaging() {
                     <option value="">Hakuna mtihani ulio tayari</option>
                   ) : (
                     eligibleExams.map((exam) => (
-                      <option key={exam.id} value={exam.id}>{exam.name}</option>
+                      <option key={exam.id} value={exam.id}>{exam.name} ({formatExamDate(exam.start_date)})</option>
                     ))
                   )}
                 </select>
               </span>
             </label>
-          ) : (
+          ) : null}
+          {tab === "results" && eligibleExams.length === 0 ? (
+            <ResultsEmptyState
+              title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
+              message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+            />
+          ) : null}
+          {tab !== "results" ? (
             <label className="res-field sms-field">
               <span className="res-field-label">Ujumbe</span>
               <textarea
@@ -513,7 +526,7 @@ export default function SmsMessaging() {
                 Unaweza kutumia: {"{jina}"}, {"{jina_kamili}"}, {"{regno}"}, {"{darasa}"}. Herufi {customText.length}/600.
               </span>
             </label>
-          )}
+          ) : null}
 
           {scope === "all" && !classFilter && (
             <p className="sms-warning">Tahadhari: hujachagua darasa — ujumbe utatumwa kwa wanafunzi wote wa shule wenye namba.</p>

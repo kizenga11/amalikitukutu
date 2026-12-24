@@ -17,7 +17,6 @@ import {
 import { normalizePhone, sendSmsBatch, smsConfigured, type SmsDispatchItem } from "@/lib/sms";
 import {
   examYearOf,
-  loadActiveYearId,
   studentsForExamYearFilter,
 } from "@/lib/active-year";
 import {
@@ -201,11 +200,9 @@ async function buildResultsMessages(examId: string): Promise<{ messages: Map<str
   if (!exam) throw new Error("Mtihani haupo.");
   if (exam.status === "draft") throw new Error("Matokeo ya mtihani huu bado hayajakamilika.");
 
-  const activeYear = await loadActiveYearId(admin);
+  // Historical years are allowed: the exam's own start_date determines the
+  // student roster and subject enrollment snapshot used to build the messages.
   const examYear = examYearOf(exam.start_date);
-  if (examYear !== activeYear) {
-    throw new Error("Matokeo ya mtihani huu hayapatikani kwa mwaka wa masomo uliopo.");
-  }
 
   const classRels = await admin
     .from("exam_classes")

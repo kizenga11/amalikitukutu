@@ -16,6 +16,7 @@ import ProfilePanel from "@/components/profile-panel";
 import PromotionPanel from "@/components/promotion-panel";
 import LessonPlansView from "@/components/lesson-plans-view";
 import { StatCardSkeleton, PanelSkeleton, Spinner } from "@/components/loading";
+import { ResultsToolbar, ResultsYearKeyed, ResultsYearProvider } from "@/components/results-year";
 
 function PageLoading() {
   return <div className="me-loading"><Spinner size={20} /></div>;
@@ -43,6 +44,15 @@ const TimetableView = dynamic(() => import("@/components/timetable/timetable-vie
 const TeacherAssignments = dynamic(() => import("@/components/teacher-assignments"), { ssr: false, loading: PageLoading });
 const TeacherStudyNotes = dynamic(() => import("@/components/teacher-study-notes"), { ssr: false, loading: PageLoading });
 const AnnouncementsManager = dynamic(() => import("@/components/announcements-manager"), { ssr: false, loading: PageLoading });
+
+/** Pages whose results depend on the chosen academic year and need a back button. */
+const RESULTS_YEAR_KEYS = new Set<NavKey>([
+  "exams", "reports", "combined", "reportcard", "compare", "enrollment", "beststudent",
+  "certificates", "sms", "analysis", "attendance",
+]);
+const STREAM_RESULTS_KEYS = new Set<NavKey>([
+  "streamresults", "streamreports", "streambeststudent", "streamcertificates",
+]);
 import type { TimetableSection } from "@/components/timetable/timetable-view";
 import { fetchAcademicSettings, fetchDashboardData, fetchSchoolInfo, fetchWhatsappLinks, saveAcademicSettings, saveSchoolInfo, saveWhatsappLinks, type DashboardData, type SchoolInfo, type WhatsappLinks } from "@/lib/school-api";
 import { DEFAULT_SCHOOL_INFO, DEFAULT_WHATSAPP_LINKS } from "@/lib/school-api";
@@ -56,6 +66,7 @@ import {
   allowedKeysFor,
   breadcrumbsFor,
   isNavKey,
+  navItemLabel,
   resolveRole,
   roleLabels,
   visibleMenuFor,
@@ -344,6 +355,14 @@ export default function Dashboard({
         </header>
 
         <main className={wideContent ? "content content--wide" : "content"}>
+          <ResultsYearProvider key={activePeriod.yearId} initialYear={activePeriod.yearId} onBack={() => pickNav("dashboard")}>
+          {(RESULTS_YEAR_KEYS.has(effectiveActive) || STREAM_RESULTS_KEYS.has(effectiveActive)) && (
+            <ResultsToolbar
+              title={navItemLabel(effectiveActive)}
+              subtitle="Chagua mwaka wa masomo kuona mitihani, tarehe na matokeo ya mwaka huo."
+            />
+          )}
+          <ResultsYearKeyed>
           {effectiveActive === "dashboard" && (role === "Teacher" ? (
             <TeacherDashboard
               authUserId={user.id}
@@ -382,7 +401,6 @@ export default function Dashboard({
               assignments={yearStreamAssignments}
               selectedStreamId={selectedStreamId}
               onSelectStream={setSelectedStreamId}
-              year={activePeriod.yearId}
               term={activePeriod.term}
             />
           )}
@@ -414,6 +432,8 @@ export default function Dashboard({
               onShowTimetable={() => pickNav("tttimetables")}
             />
           )}
+          </ResultsYearKeyed>
+          </ResultsYearProvider>
         </main>
       </div>
       {accountOpen && (

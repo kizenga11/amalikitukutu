@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BarChart } from "@/components/charts";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import {
   buildClassResults,
   buildSubjectAnalysis,
@@ -68,6 +69,7 @@ export default function SubjectAnalysis({ authUserId }: { authUserId: string }) 
   const [selectedClassId, setSelectedClassId] = useState("");
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
   const [pageOrientation, setPageOrientation] = useState<"portrait" | "landscape">("portrait");
+  const { year } = useResultsYear();
 
   useEffect(() => {
     let active = true;
@@ -84,8 +86,8 @@ export default function SubjectAnalysis({ authUserId }: { authUserId: string }) 
           return;
         }
         const [teacherAssignments, examResult, grading, info] = await Promise.all([
-          fetchTeachingAssignments(teacher.id),
-          fetchExams({ search: "", page: 1, pageSize: 100, scopeToActiveYear: true }),
+          fetchTeachingAssignments(teacher.id, year),
+          fetchExams({ search: "", page: 1, pageSize: 100, year }),
           fetchGradingSettings(),
           fetchSchoolInfo(),
         ]);
@@ -109,7 +111,7 @@ export default function SubjectAnalysis({ authUserId }: { authUserId: string }) 
     return () => {
       active = false;
     };
-  }, [authUserId]);
+  }, [authUserId, year]);
 
   useEffect(() => {
     if (!selectedExamId) return;
@@ -199,7 +201,7 @@ export default function SubjectAnalysis({ authUserId }: { authUserId: string }) 
     );
   }
 
-  if (loadError) return <div className="st-empty-state">{loadError}</div>;
+  if (loadError) return <ResultsEmptyState title="Imeshindikana kupakia uchambuzi" message={loadError} />;
 
   if (assignments.length === 0) {
     return (
@@ -219,7 +221,10 @@ export default function SubjectAnalysis({ authUserId }: { authUserId: string }) 
             <p className="page-sub">Deep analysis of your subjects for a selected examination.</p>
           </div>
         </div>
-        <div className="st-empty-state">No published exams are available yet. Exams appear here once they are registered and published.</div>
+        <ResultsEmptyState
+          title={`Hakuna mitihani iliyochapishwa kwa mwaka wa ${year}`}
+          message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+        />
       </>
     );
   }

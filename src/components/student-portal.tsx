@@ -937,6 +937,7 @@ export default function StudentPortal() {
                 loading={resultsLoading}
                 className={me.student.className}
                 onYearChange={(year) => void loadResultsYear(year)}
+                onBack={() => setTab("home")}
               />
             )}
 
@@ -1323,6 +1324,7 @@ function ResultsTab({
   loading,
   className,
   onYearChange,
+  onBack,
 }: {
   exams: StudentExamResult[];
   subjectsInfo: StudentMe["subjects"];
@@ -1332,6 +1334,7 @@ function ResultsTab({
   loading: boolean;
   className: string;
   onYearChange: (year: string) => void;
+  onBack: () => void;
 }) {
   const sortedExams = useMemo(
     () =>
@@ -1423,6 +1426,11 @@ function ResultsTab({
                   } in ${year} yet. Choose a previous academic year above to see earlier results.`
                 : `No published results for ${year}.`}
           </p>
+          {!loading && (
+            <button type="button" className="sp-btn" onClick={onBack}>
+              ← Rudi nyuma
+            </button>
+          )}
         </div>
       ) : (
         <>

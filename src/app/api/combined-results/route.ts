@@ -19,8 +19,9 @@ import {
   type CombinedSubjectMeta,
 } from "@/lib/combined-results";
 import {
+  examYearOf,
   loadActiveYearId,
-  studentsForExamYearFilter,
+  yearRange,
 } from "@/lib/active-year";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -106,13 +107,35 @@ interface StreamRow {
   name: string;
 }
 
+/** Forms that actually have marks in a given academic year, from the historical snapshot. */
+async function examsWithMarksForClass(examIds: string[], classId: string): Promise<Set<string>> {
+  const rows = await fetchAllRows<{ exam_id: string }>((from, to) =>
+    admin
+      .from("exam_marks")
+      .select("exam_id")
+      .eq("class_id", classId)
+      .in("exam_id", examIds)
+      .order("exam_id")
+      .range(from, to),
+  );
+  return new Set(rows.map((row) => row.exam_id));
+}
+
 async function optionsResponse(): Promise<NextResponse> {
   const activeYear = await loadActiveYearId(admin);
-  const [classesRes, streamsRes] = await Promise.all([
+  const [classesRes, streamsRes, examsRes, markRows] = await Promise.all([
     admin.from("school_classes").select("id, form_level, name").order("form_level"),
     admin.from("streams").select("id, class_id, name"),
+    admin.from("exams").select("id, start_date").neq("status", "draft"),
+    fetchAllRows<{ exam_id: string; class_id: string }>((from, to) =>
+      admin
+        .from("exam_marks")
+        .select("exam_id, class_id")
+        .order("exam_id")
+        .range(from, to),
+    ),
   ]);
-  if (classesRes.error || streamsRes.error) {
+  if (classesRes.error || streamsRes.error || examsRes.error) {
     return NextResponse.json({ error: "Could not load forms." }, { status: 500 });
   }
   const streams = (streamsRes.data ?? []) as StreamRow[];
@@ -125,12 +148,30 @@ async function optionsResponse(): Promise<NextResponse> {
       .map((s) => ({ id: s.id, name: s.name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }));
-  return NextResponse.json({
-    years: academicYears
-      .filter((y) => y.id === activeYear)
-      .map((y) => ({ id: y.id, label: y.label })),
-    forms,
-  });
+
+  // active_year decides the default; every year with exams stays viewable.
+  const yearSet = new Set<string>([activeYear, ...academicYears.map((y) => y.id)]);
+  const examYearById = new Map<string, string>();
+  for (const exam of examsRes.data ?? []) {
+    const year = examYearOf(exam.start_date as string | null);
+    if (isValidYear(year)) yearSet.add(year);
+    examYearById.set(exam.id as string, year);
+  }
+  const years = [...yearSet]
+    .filter((year) => isValidYear(year))
+    .sort((a, b) => b.localeCompare(a))
+    .map((year) => ({ id: year, label: year }));
+
+  const formsByYear: Record<string, string[]> = {};
+  for (const row of markRows) {
+    const year = examYearById.get(row.exam_id);
+    if (!year || !row.class_id) continue;
+    const list = formsByYear[year] ?? [];
+    if (!list.includes(row.class_id)) list.push(row.class_id);
+    formsByYear[year] = list;
+  }
+
+  return NextResponse.json({ years, activeYear, forms, formsByYear });
 }
 
 async function examsResponse(url: URL): Promise<NextResponse> {
@@ -139,39 +180,27 @@ async function examsResponse(url: URL): Promise<NextResponse> {
   if (!isValidYear(year) || !classId) {
     return NextResponse.json({ error: "Select an academic year and a form first." }, { status: 400 });
   }
-  const activeYear = await loadActiveYearId(admin);
-  if (year !== activeYear) {
-    return NextResponse.json(
-      { error: "Results are only available for the active academic year." },
-      { status: 400 },
-    );
-  }
-
-  const { data: links, error: linkError } = await admin
-    .from("exam_classes")
-    .select("exam_id")
-    .eq("class_id", classId);
-  if (linkError) {
-    return NextResponse.json({ error: "Could not load exams." }, { status: 500 });
-  }
-  const examIds = [...new Set((links ?? []).map((row) => row.exam_id as string))];
-  if (examIds.length === 0) return NextResponse.json({ exams: [] });
+  const { start, end } = yearRange(year);
 
   const { data, error } = await admin
     .from("exams")
     .select("id, name, start_date, status")
-    .in("id", examIds)
     .neq("status", "draft")
-    .gte("start_date", `${year}-01-01`)
-    .lt("start_date", `${Number(year) + 1}-01-01`)
+    .gte("start_date", start)
+    .lt("start_date", end)
     .order("start_date", { ascending: true });
   if (error) {
     return NextResponse.json({ error: "Could not load exams." }, { status: 500 });
   }
+  const yearExams = (data ?? []).map((row) => ({
+    id: row.id as string,
+    name: row.name as string,
+    start_date: row.start_date as string,
+  }));
+  if (yearExams.length === 0) return NextResponse.json({ exams: [] });
 
-  return NextResponse.json({
-    exams: (data ?? []).map((row) => ({ id: row.id, name: row.name, start_date: row.start_date })),
-  });
+  const withMarks = await examsWithMarksForClass(yearExams.map((exam) => exam.id), classId);
+  return NextResponse.json({ exams: yearExams.filter((exam) => withMarks.has(exam.id)) });
 }
 
 interface RawStudent {
@@ -181,40 +210,100 @@ interface RawStudent {
   last_name: string;
   gender: string;
   stream_id: string | null;
-  stream: { name: string }[] | { name: string } | null;
+}
+
+async function fetchYearExams(year: string): Promise<{ id: string; name: string; start_date: string }[]> {
+  const { start, end } = yearRange(year);
+  const { data, error } = await admin
+    .from("exams")
+    .select("id, name, start_date")
+    .neq("status", "draft")
+    .gte("start_date", start)
+    .lt("start_date", end)
+    .order("start_date", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    name: row.name as string,
+    start_date: row.start_date as string,
+  }));
+}
+
+async function fetchStudentsByIds(studentIds: string[]): Promise<RawStudent[]> {
+  const rows: RawStudent[] = [];
+  for (let i = 0; i < studentIds.length; i += 100) {
+    const batch = studentIds.slice(i, i + 100);
+    const { data, error } = await admin
+      .from("students")
+      .select("id, first_name, middle_name, last_name, gender, stream_id")
+      .in("id", batch);
+    if (error) throw error;
+    rows.push(...((data ?? []) as RawStudent[]));
+  }
+  return rows;
+}
+
+async function fetchStreamNames(): Promise<Map<string, string>> {
+  const { data } = await admin.from("streams").select("id, name");
+  return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
 }
 
 async function studentsResponse(url: URL): Promise<NextResponse> {
+  const year = url.searchParams.get("year")?.trim() ?? "";
   const classId = url.searchParams.get("classId")?.trim() ?? "";
   const streamId = url.searchParams.get("streamId")?.trim() ?? "";
-  if (!classId) {
-    return NextResponse.json({ error: "Select a form first." }, { status: 400 });
+  if (!isValidYear(year) || !classId) {
+    return NextResponse.json({ error: "Select an academic year and a form first." }, { status: 400 });
   }
 
-  const activeYear = await loadActiveYearId(admin);
-  let query = admin
-    .from("students")
-    .select("id, first_name, middle_name, last_name, gender, stream_id, stream:streams(name)")
-    .eq("class_id", classId)
-    .or(studentsForExamYearFilter(activeYear));
-  if (streamId) query = query.eq("stream_id", streamId);
+  try {
+    const yearExams = await fetchYearExams(year);
+    if (yearExams.length === 0) return NextResponse.json({ students: [] });
+    const examIds = yearExams.map((exam) => exam.id);
 
-  const { data, error } = await query.order("first_name").order("last_name");
-  if (error) {
+    // Historical roster comes from exam_marks.class_id and exam_marks.stream_id,
+    // never the student's current class/stream assignment.
+    const markRows = await fetchAllRows<{ student_id: string; stream_id: string | null }>((from, to) =>
+      admin
+        .from("exam_marks")
+        .select("student_id, stream_id")
+        .eq("class_id", classId)
+        .in("exam_id", examIds)
+        .order("student_id")
+        .range(from, to),
+    );
+    const historicalStream = new Map<string, string | null>();
+    for (const mark of markRows) {
+      if (mark.stream_id && !historicalStream.has(mark.student_id)) {
+        historicalStream.set(mark.student_id, mark.stream_id);
+      }
+    }
+    const studentIds = [...new Set(markRows.map((mark) => mark.student_id))]
+      .filter((id) => !streamId || historicalStream.get(id) === streamId);
+    if (studentIds.length === 0) return NextResponse.json({ students: [] });
+
+    const [rawStudents, streamNames] = await Promise.all([
+      fetchStudentsByIds(studentIds),
+      fetchStreamNames(),
+    ]);
+    const byId = new Map(rawStudents.map((raw) => [raw.id, raw]));
+    const students = studentIds
+      .map((id) => byId.get(id))
+      .filter((raw): raw is RawStudent => Boolean(raw))
+      .sort((a, b) => `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`))
+      .map((raw) => {
+        const markStreamId = historicalStream.get(raw.id) ?? raw.stream_id;
+        return {
+          id: raw.id,
+          name: `${raw.first_name}${raw.middle_name ? ` ${raw.middle_name}` : ""} ${raw.last_name}`.trim(),
+          stream_id: markStreamId,
+          stream_name: (markStreamId && streamNames.get(markStreamId)) || "—",
+        };
+      });
+    return NextResponse.json({ students });
+  } catch {
     return NextResponse.json({ error: "Could not load students." }, { status: 500 });
   }
-
-  const students = ((data ?? []) as RawStudent[]).map((raw) => {
-    const stream = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
-    return {
-      id: raw.id,
-      name: `${raw.first_name}${raw.middle_name ? ` ${raw.middle_name}` : ""} ${raw.last_name}`.trim(),
-      stream_id: raw.stream_id,
-      stream_name: stream?.name ?? "—",
-    };
-  });
-
-  return NextResponse.json({ students });
 }
 
 interface RawMark {
@@ -241,31 +330,12 @@ async function reportResponse(url: URL): Promise<NextResponse> {
   if (!isValidYear(year) || !classId) {
     return NextResponse.json({ error: "Select an academic year and a form." }, { status: 400 });
   }
-  const activeYear = await loadActiveYearId(admin);
-  if (year !== activeYear) {
-    return NextResponse.json(
-      { error: "Results are only available for the active academic year." },
-      { status: 400 },
-    );
-  }
+  // active_year only sets the default; past years remain fully inspectable.
   if (examIds.length === 0) {
     return NextResponse.json({ error: "Select at least one exam." }, { status: 400 });
   }
   if (studentIds.length === 0) {
     return NextResponse.json({ error: "Select at least one student." }, { status: 400 });
-  }
-
-  const { data: links, error: linkError } = await admin
-    .from("exam_classes")
-    .select("exam_id")
-    .eq("class_id", classId)
-    .in("exam_id", examIds);
-  if (linkError) {
-    return NextResponse.json({ error: "Could not load results." }, { status: 500 });
-  }
-  const allowedIds = new Set((links ?? []).map((row) => row.exam_id as string));
-  if (examIds.some((id) => !allowedIds.has(id))) {
-    return NextResponse.json({ error: "One of the selected exams has no results for this form." }, { status: 400 });
   }
 
   const [settingsRes, classRes, examsRes] = await Promise.all([
@@ -277,40 +347,48 @@ async function reportResponse(url: URL): Promise<NextResponse> {
     admin.from("exams").select("id, name, start_date").in("id", examIds).order("start_date", { ascending: true }),
   ]);
 
-  let studentsData: RawStudent[];
-  let marksData: RawMark[];
-  try {
-    studentsData = await fetchAllRows<RawStudent>((from, to) =>
-      admin
-        .from("students")
-        .select("id, first_name, middle_name, last_name, gender, stream_id, stream:streams(name)")
-        .eq("class_id", classId)
-        .or(studentsForExamYearFilter(year))
-        .order("id")
-        .range(from, to),
-    );
-    marksData = await fetchAllRows<RawMark>((from, to) =>
-      admin
-        .from("exam_marks")
-        .select("exam_id, student_id, subject_id, theory_score, practical_score, is_absent")
-        .eq("class_id", classId)
-        .in("exam_id", examIds)
-        .order("id")
-        .range(from, to),
-    );
-  } catch {
-    return NextResponse.json({ error: "Could not load results." }, { status: 500 });
-  }
-
   if (settingsRes.error || examsRes.error) {
     return NextResponse.json({ error: "Could not load results." }, { status: 500 });
   }
 
   const exams: CombinedExamMeta[] = (examsRes.data ?? [])
-    .filter((exam) => exam.start_date && exam.start_date.slice(0, 4) === year)
+    .filter((exam) => exam.start_date && examYearOf(exam.start_date) === year)
     .map((exam) => ({ id: exam.id as string, name: exam.name as string, start_date: exam.start_date as string }));
-  if (exams.length === 0) {
+  if (exams.length !== examIds.length || exams.length === 0) {
     return NextResponse.json({ error: "No results found for the selected year." }, { status: 400 });
+  }
+
+  let studentsData: RawStudent[];
+  let marksData: (RawMark & { stream_id: string | null })[];
+  let streamNames: Map<string, string>;
+  try {
+    const withMarks = await examsWithMarksForClass(examIds, classId);
+    if (examIds.some((id) => !withMarks.has(id))) {
+      return NextResponse.json({ error: "One of the selected exams has no results for this form." }, { status: 400 });
+    }
+    marksData = await fetchAllRows<RawMark & { stream_id: string | null }>((from, to) =>
+      admin
+        .from("exam_marks")
+        .select("exam_id, student_id, stream_id, subject_id, theory_score, practical_score, is_absent")
+        .eq("class_id", classId)
+        .in("exam_id", examIds)
+        .order("student_id")
+        .range(from, to),
+    );
+    const historicalStream = new Map<string, string | null>();
+    for (const mark of marksData) {
+      if (mark.stream_id && !historicalStream.has(mark.student_id)) {
+        historicalStream.set(mark.student_id, mark.stream_id);
+      }
+    }
+    const markStudentIds = [...new Set(marksData.map((mark) => mark.student_id))];
+    studentsData = await fetchStudentsByIds(markStudentIds);
+    streamNames = await fetchStreamNames();
+    for (const raw of studentsData) {
+      raw.stream_id = historicalStream.get(raw.id) ?? raw.stream_id;
+    }
+  } catch {
+    return NextResponse.json({ error: "Could not load results." }, { status: 500 });
   }
 
   const settingsMap = new Map<string, string>();
@@ -322,18 +400,15 @@ async function reportResponse(url: URL): Promise<NextResponse> {
     competencyThresholds: parseJson<CompetencyThreshold[]>(settingsMap.get("competency_thresholds"), DEFAULT_COMPETENCY_THRESHOLDS),
   };
 
-  const students: CombinedStudentInput[] = studentsData.map((raw) => {
-    const stream = Array.isArray(raw.stream) ? raw.stream[0] : raw.stream;
-    return {
-      student_id: raw.id,
-      first_name: raw.first_name,
-      middle_name: raw.middle_name,
-      last_name: raw.last_name,
-      gender: raw.gender,
-      stream_id: raw.stream_id,
-      stream_name: stream?.name ?? "—",
-    };
-  });
+  const students: CombinedStudentInput[] = studentsData.map((raw) => ({
+    student_id: raw.id,
+    first_name: raw.first_name,
+    middle_name: raw.middle_name,
+    last_name: raw.last_name,
+    gender: raw.gender,
+    stream_id: raw.stream_id,
+    stream_name: (raw.stream_id && streamNames.get(raw.stream_id)) || "—",
+  }));
 
   const allowedStudentIds = new Set(students.map((student) => student.student_id));
   const marks: CombinedMarkInput[] = marksData

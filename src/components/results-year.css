@@ -1,0 +1,44 @@
+.ry-bar {
+	display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+	padding: .9rem 1.1rem; margin-bottom: 1.25rem; background: var(--white);
+	border: 1px solid var(--line); border-radius: .7rem;
+}
+.ry-bar-main { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+.ry-bar-title h2 { margin: 0; font-size: 1.15rem; color: var(--primary); }
+.ry-bar-title p { margin: .15rem 0 0; font-size: .8rem; color: var(--muted); }
+.ry-bar-controls { display: flex; align-items: flex-end; gap: .9rem; flex-wrap: wrap; margin-left: auto; }
+.ry-year-field { display: flex; flex-direction: column; gap: .3rem; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.ry-year-select {
+	min-width: 210px; padding: .5rem .7rem; font: inherit; font-size: .84rem; font-weight: 500;
+	color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: .5rem; cursor: pointer;
+}
+.ry-year-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27, 67, 50, .12); }
+.ry-year-dates {
+	display: flex; flex-direction: column; gap: .1rem; padding: .4rem .7rem;
+	background: var(--primary-soft); border-radius: .5rem; font-size: .74rem; color: var(--primary);
+}
+.ry-year-dates strong { font-size: .78rem; }
+.ry-year-dates--empty { background: #fff4e5; color: #946200; }
+.ry-back-btn {
+	display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .8rem;
+	background: var(--primary-soft); color: var(--primary); border: 1px solid rgba(27, 67, 50, .18);
+	border-radius: .5rem; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
+	white-space: nowrap; transition: background .2s;
+}
+.ry-back-btn:hover { background: #dfeae3; }
+.ry-empty-state {
+	display: flex; flex-direction: column; align-items: center; text-align: center; gap: .55rem;
+	padding: 2.5rem 1.25rem; background: var(--white); border: 1px dashed var(--line);
+	border-radius: .7rem; color: var(--muted);
+}
+.ry-empty-state svg { color: var(--primary); opacity: .65; }
+.ry-empty-state h3 { margin: .35rem 0 0; font-size: 1rem; color: var(--ink); }
+.ry-empty-state p { margin: 0; font-size: .86rem; max-width: 460px; }
+.ry-empty-state .ry-empty-year { font-size: .78rem; }
+.ry-empty-state .ry-back-btn { margin-top: .65rem; }
+@media (max-width: 640px) {
+	.ry-bar { align-items: stretch; }
+	.ry-bar-controls { margin-left: 0; width: 100%; }
+	.ry-year-field { flex: 1 1 100%; }
+	.ry-year-select { width: 100%; }
+}

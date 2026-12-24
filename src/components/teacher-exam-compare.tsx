@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/loading";
+import { ResultsEmptyState, useResultsYear } from "@/components/results-year";
 import { supabase } from "@/lib/supabase";
 import { fetchSchoolInfo, type SchoolInfo } from "@/lib/school-api";
 
@@ -132,6 +133,7 @@ export default function TeacherExamCompare() {
   const [sortField, setSortField] = useState<SortField>("diff");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
+  const { year } = useResultsYear();
   const selectedForm = forms.find((form) => form.class_id === classId) ?? null;
   const subjectOptions = selectedForm?.subjects ?? [];
 
@@ -158,7 +160,7 @@ export default function TeacherExamCompare() {
         return;
       }
       try {
-        const response = await fetch("/api/teacher-compare?action=options", {
+        const response = await fetch(`/api/teacher-compare?action=options&year=${encodeURIComponent(year)}`, {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
         const payload = (await response.json()) as { forms?: FormOption[]; error?: string };
@@ -177,7 +179,7 @@ export default function TeacherExamCompare() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     fetchSchoolInfo()
@@ -193,7 +195,7 @@ export default function TeacherExamCompare() {
     (async () => {
       setLoadingExams(true);
       try {
-        const response = await apiGet({ action: "exams", classId, subjectId });
+        const response = await apiGet({ action: "exams", year, classId, subjectId });
         const payload = (await response.json()) as { exams?: ExamOption[]; error?: string };
         if (!active) return;
         if (!response.ok) {
@@ -226,7 +228,7 @@ export default function TeacherExamCompare() {
     return () => {
       active = false;
     };
-  }, [classId, subjectId, token, apiGet]);
+  }, [classId, subjectId, token, apiGet, year]);
 
   const clearResult = useCallback(() => {
     setResult(null);
@@ -274,7 +276,7 @@ export default function TeacherExamCompare() {
     setComparing(true);
     setMessage("");
     try {
-      const response = await apiGet({ action: "compare", classId, subjectId, examA: examAId, examB: examBId });
+      const response = await apiGet({ action: "compare", year, classId, subjectId, examA: examAId, examB: examBId });
       const payload = (await response.json()) as ComparePayload & { error?: string };
       if (!response.ok) {
         setResult(null);
@@ -332,7 +334,7 @@ export default function TeacherExamCompare() {
   }
 
   if (optionsError) {
-    return <div className="st-empty-state">{optionsError}</div>;
+    return <ResultsEmptyState title="Imeshindikana kupakia taarifa za walimu" message={optionsError} />;
   }
 
   const noAssignments = forms.length === 0;
@@ -355,7 +357,10 @@ export default function TeacherExamCompare() {
       </div>
 
       {noAssignments ? (
-        <div className="st-empty-state">You have no subject/form assignments. Contact the academics office.</div>
+        <ResultsEmptyState
+          title="Hakuna masomo uliyopewa kwa mwaka huu"
+          message="Chagua mwaka mwingine juu, au wasiliana na ofisi ya masomo."
+        />
       ) : (
         <>
           <div className="tcmp-controls no-print">
@@ -429,7 +434,10 @@ export default function TeacherExamCompare() {
           {message ? <p className="tcmp-message no-print" role="alert">{message}</p> : null}
 
           {!result && !comparing && !loadingExams && subjectId && exams.length === 0 ? (
-            <div className="st-empty-state">No exams with results for this form and subject.</div>
+            <ResultsEmptyState
+              title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
+              message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+            />
           ) : null}
 
           {result ? (
