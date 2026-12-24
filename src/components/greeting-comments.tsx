@@ -418,7 +418,7 @@ export default function GreetingComments() {
           </p>
         </div>
         <span className="gc-count" aria-label={`Maoni ${totalCount}`}>
-          {totalCount} {totalCount === 1 ? "maoni" : "maoni"}
+          {totalCount} maoni
         </span>
       </div>
 
