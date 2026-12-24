@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 interface PublicExam {
   id: string;
@@ -23,6 +23,7 @@ interface PublicSubject {
 
 interface PublicStudent {
   student_id: string;
+  name: string;
   registration_no: string | null;
   gender: string;
   class_name: string;
@@ -69,6 +70,7 @@ function registrationNumber(student: PublicStudent): string {
 }
 
 function ResultsView() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [exams, setExams] = useState<PublicExam[]>([]);
   const [academicYears, setAcademicYears] = useState<string[]>([]);
@@ -131,18 +133,22 @@ function ResultsView() {
   }, [searchParams]);
 
   useEffect(() => {
-    const keyword = search.trim();
-    if (!selectedExamId || keyword.length < 2) return;
     let active = true;
-    const timer = window.setTimeout(() => {
     const controller = new AbortController();
-    const requestTimeout = window.setTimeout(() => controller.abort(), 12000);
+    const requestTimeout = window.setTimeout(() => controller.abort(), 15000);
     (async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setSelectedStudentId("");
+      if (!selectedExamId) {
+        setData(null);
+        setLoadingResults(false);
+        return;
+      }
       setLoadingResults(true);
       setError("");
-      setSelectedStudentId("");
       try {
-        const params = new URLSearchParams({ examId: selectedExamId, registrationNo: keyword });
+        const params = new URLSearchParams({ examId: selectedExamId });
         const res = await fetch(`/api/public-results?${params.toString()}`, { signal: controller.signal });
         const payload: Partial<ResultsPayload> & { error?: string } = await res.json();
         if (!active) return;
@@ -159,12 +165,12 @@ function ResultsView() {
         if (active) setLoadingResults(false);
       }
     })();
-    }, 400);
     return () => {
       active = false;
-      window.clearTimeout(timer);
+      controller.abort();
+      window.clearTimeout(requestTimeout);
     };
-  }, [selectedExamId, search]);
+  }, [selectedExamId]);
 
   const yearExams = useMemo(
     () => exams.filter((exam) => exam.academic_year === selectedYear),
@@ -209,7 +215,25 @@ function ResultsView() {
     [exams],
   );
 
-  const filtered = useMemo(() => data?.students ?? [], [data]);
+  const keyword = search.trim().toLowerCase();
+  const filtered = useMemo(
+    () =>
+      keyword.length < 2
+        ? []
+        : (data?.students ?? []).filter((student) =>
+            (student.registration_no ?? "").toLowerCase().includes(keyword),
+          ),
+    [data, keyword],
+  );
+
+  const topStudents = useMemo(
+    () =>
+      (data?.students ?? [])
+        .filter((student) => !student.incomplete && student.rank > 0)
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, 3),
+    [data],
+  );
 
   const selectedStudent = data?.students.find((student) => student.student_id === selectedStudentId) ?? null;
 
@@ -241,7 +265,7 @@ function ResultsView() {
       <section className="results-section results-section-public" id="results">
         <div className="results-container">
           <div className="results-header">
-            <button type="button" className="results-back" onClick={() => { window.location.href = "/"; }}>
+            <button type="button" className="results-back" onClick={() => router.push("/")}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
               Rudi kwenye Tovuti
             </button>
@@ -304,25 +328,15 @@ function ResultsView() {
               placeholder="Tafuta kwa namba ya usajili (mf. S7811/0001)…"
               value={search}
               onChange={(event) => {
-                const value = event.target.value;
-                setSearch(value);
-                if (value.trim().length < 2) {
-                  setData(null);
-                  setSelectedStudentId("");
-                  setLoadingResults(false);
-                }
+                setSearch(event.target.value);
+                setSelectedStudentId("");
               }}
               className="results-search-input"
               disabled={!selectedExamId}
             />
           </div>
 
-          {search.trim().length < 2 ? (
-            <div className="results-empty">
-              <p style={{ fontSize: 15, fontWeight: 600, color: "#495057", marginBottom: 6 }}>Andika namba ya usajili</p>
-              <p style={{ fontSize: 13 }}>Weka angalau herufi au tarakimu 2 za namba ya usajili ili kutafuta matokeo.</p>
-            </div>
-          ) : loadingResults ? (
+          {loadingResults ? (
             <div className="results-loading">Inapakia matokeo…</div>
           ) : error ? (
             <div className="results-empty"><p style={{ fontSize: 15, fontWeight: 600, color: "#495057" }}>{error}</p></div>
@@ -333,7 +347,53 @@ function ResultsView() {
             </div>
           ) : (
             <>
-              {!selectedStudent && (
+              {topStudents.length > 0 && (
+                <section className="best-student-section" aria-label="Mwanafunzi Bora">
+                  <div className="best-student-header">
+                    <span className="best-student-trophy" aria-hidden="true">🏆</span>
+                    <div>
+                      <h3>Mwanafunzi Bora</h3>
+                      <p>{data.exam.name} · {formatDateRange(data.exam.start_date, data.exam.end_date)}</p>
+                    </div>
+                    <span className="best-student-badge">Best Students</span>
+                  </div>
+                  <div className="best-student-grid">
+                    {topStudents.map((student, index) => (
+                      <article key={student.student_id} className={`best-student-card best-student-card--${index + 1}`}>
+                        <div className="best-student-top">
+                          <span className="best-student-rank">#{student.rank}</span>
+                          <span className="best-student-medal" aria-hidden="true">{index === 0 ? "🥇" : index === 1 ? "🥈" : "🥉"}</span>
+                        </div>
+                        <h4 className="best-student-name">{student.name}</h4>
+                        <p className="best-student-meta">
+                          {registrationNumber(student)} · {student.class_name}{student.stream_name && student.stream_name !== "—" ? ` · ${student.stream_name}` : ""}
+                        </p>
+                        <div className="best-student-stats">
+                          <div><span>Wastani</span><strong>{displayNumber(student.avg)}%</strong></div>
+                          <div><span>Daraja</span><strong>{student.divisionCode}</strong></div>
+                        </div>
+                        <button
+                          type="button"
+                          className="best-student-view"
+                          onClick={() => {
+                            setSearch(student.registration_no ?? "");
+                            setSelectedStudentId(student.student_id);
+                          }}
+                        >
+                          Tazama matokeo →
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {search.trim().length < 2 ? (
+                <div className="results-empty">
+                  <p style={{ fontSize: 15, fontWeight: 600, color: "#495057", marginBottom: 6 }}>Andika namba ya usajili</p>
+                  <p style={{ fontSize: 13 }}>Weka angalau herufi au tarakimu 2 za namba ya usajili ili kutafuta matokeo ya mwanafunzi.</p>
+                </div>
+              ) : !selectedStudent ? (
                 <>
                   <p className="results-hint">{filtered.length > 0 ? `Wanafunzi ${filtered.length} — bonyeza namba ya usajili ili kuona matokeo` : "Hakuna mwanafunzi anayefanana na namba hiyo."}</p>
                   <div className="results-list">
@@ -345,14 +405,12 @@ function ResultsView() {
                         onClick={() => setSelectedStudentId(student.student_id)}
                       >
                         <span className="results-student-name">{registrationNumber(student)}</span>
-                        <span className="results-student-meta">{student.class_name}{student.stream_name && student.stream_name !== "—" ? ` · ${student.stream_name}` : ""}</span>
+                        <span className="results-student-meta">{student.name} · {student.class_name}{student.stream_name && student.stream_name !== "—" ? ` · ${student.stream_name}` : ""}</span>
                       </button>
                     ))}
                   </div>
                 </>
-              )}
-
-              {selectedStudent && (
+              ) : (
                 <div className="results-slip">
                   <div className="slip-head">
                     <div>
@@ -370,7 +428,7 @@ function ResultsView() {
                     </button>
                   </div>
 
-                  <div className="slip-student">{registrationNumber(selectedStudent)}</div>
+                  <div className="slip-student">{selectedStudent.name} · {registrationNumber(selectedStudent)}</div>
                   <p className="slip-meta">
                     {selectedStudent.class_name}{selectedStudent.stream_name && selectedStudent.stream_name !== "—" ? ` · ${selectedStudent.stream_name}` : ""} · {genderLabel(selectedStudent.gender)} · Nafasi ya {selectedStudent.incomplete ? "—" : `#${selectedStudent.rank}`}
                   </p>

@@ -166,8 +166,13 @@ export async function GET(request: Request) {
   }
 
   const registrationByStudent = new Map<string, string | null>();
+  const nameByStudent = new Map<string, string>();
   for (const raw of (studentData ?? []) as unknown as RawStudent[]) {
     registrationByStudent.set(raw.id, raw.registration_no);
+    nameByStudent.set(
+      raw.id,
+      [raw.first_name, raw.middle_name, raw.last_name].filter(Boolean).join(" ").trim(),
+    );
   }
 
   const classes = Array.from(classNames.entries())
@@ -235,6 +240,7 @@ export async function GET(request: Request) {
     const classId = classes.find((c) => c.students.some((s) => s.student_id === row.student.student_id))?.class_id ?? null;
     return {
       student_id: row.student.student_id,
+      name: nameByStudent.get(row.student.student_id) ?? "—",
       registration_no: registrationByStudent.get(row.student.student_id) ?? null,
       gender: row.student.gender,
       class_id: classId,
