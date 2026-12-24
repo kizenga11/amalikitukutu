@@ -5,6 +5,8 @@ import type { User } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
+import ChristmasGreeting from "@/components/christmas-greeting";
+import SubjectCatalog from "@/components/subject-catalog";
 
 const Dashboard = dynamic(() => import("@/components/dashboard"), {
   ssr: false,
@@ -63,11 +65,6 @@ const PROGRAMS = [
     desc: "Learn electronics troubleshooting, repair, and maintenance of electronic devices.",
   },
 ];
-
-const GENERAL_COMPULSORY = ["Mathematics", "Kiswahili", "English", "Geography", "Business Studies", "Historia ya Tanzania na Maadili"];
-const GENERAL_OPTIONAL = ["Physics", "Chemistry", "Biology"];
-const TECHNICAL_COMPULSORY = ["Mathematics", "Business Studies", "English", "Engineering Science", "Historia ya Tanzania na Maadili", "Technical Drawing", "Computer Application with CAD", "Life Skills"];
-const TECHNICAL_OPTIONAL = ["Electrical Installation", "Electronics Repair", "Computer Programming", "Masonry and Bricklaying"];
 
 const EDUCATION_LINKS = [
   { label: "NECTA – National Examinations Council of Tanzania", href: "https://www.necta.go.tz" },
@@ -322,6 +319,7 @@ export default function Home() {
           <nav className="nav-desktop">
             <ul>
               <li><a href="#home">Home</a></li>
+              <li><a href="/masomo">Masomo / Subjects</a></li>
               <li><a href="#programs">Programs</a></li>
               <li><a href="#announcements">Announcements</a></li>
               <li><a href="#results">Results</a></li>
@@ -336,6 +334,7 @@ export default function Home() {
         </div>
         <div className={`mobile-nav${mobileNavOpen ? " open" : ""}`}>
           <a href="#home" onClick={() => setMobileNavOpen(false)}>Home</a>
+          <a href="/masomo" onClick={() => setMobileNavOpen(false)}>Masomo / Subjects</a>
           <a href="#programs" onClick={() => setMobileNavOpen(false)}>Programs</a>
           <a href="#announcements" onClick={() => setMobileNavOpen(false)}>Announcements</a>
           <a href="#results" onClick={() => setMobileNavOpen(false)}>Results</a>
@@ -382,6 +381,8 @@ export default function Home() {
         </div>
       </section>
 
+      <ChristmasGreeting variant="landing" />
+
       <section className="history-section">
         <div className="container">
           <h2>Our History</h2>
@@ -426,38 +427,12 @@ export default function Home() {
 
       <section className="section" id="programs">
         <div className="container">
-          <h2 className="section-title">Academic Streams</h2>
-          <p className="section-subtitle">We offer both General Education and Technical (Vocational) Education streams.</p>
+          <h2 className="section-title">Masomo yetu / Our subjects</h2>
+          <p className="section-subtitle">
+            Bonyeza jina la somo kusoma maelezo yake. Tap a subject to read about it.
+          </p>
 
-          <div className="streams">
-            <div className="stream-card">
-              <div className="stream-header general"><h3>General Education</h3></div>
-              <div className="stream-body">
-                <div className="subject-group">
-                  <h4>Compulsory Subjects</h4>
-                  <ul>{GENERAL_COMPULSORY.map((subject) => <li key={subject}>{subject}</li>)}</ul>
-                </div>
-                <div className="subject-group">
-                  <h4>Optional Subjects</h4>
-                  <ul>{GENERAL_OPTIONAL.map((subject) => <li key={subject}>{subject}</li>)}</ul>
-                </div>
-              </div>
-            </div>
-
-            <div className="stream-card">
-              <div className="stream-header technical"><h3>Technical (Vocational) Education</h3></div>
-              <div className="stream-body">
-                <div className="subject-group">
-                  <h4>Compulsory Subjects</h4>
-                  <ul>{TECHNICAL_COMPULSORY.map((subject) => <li key={subject}>{subject}</li>)}</ul>
-                </div>
-                <div className="subject-group">
-                  <h4>Optional Subjects</h4>
-                  <ul>{TECHNICAL_OPTIONAL.map((subject) => <li key={subject}>{subject}</li>)}</ul>
-                </div>
-              </div>
-            </div>
-          </div>
+          <SubjectCatalog variant="landing" />
         </div>
       </section>
 
@@ -620,6 +595,7 @@ export default function Home() {
               <h3>Quick Links</h3>
               <ul>
                 <li><a href="#home">Home</a></li>
+                <li><a href="/masomo">Masomo / Subjects</a></li>
                 <li><a href="#programs">Programs</a></li>
                 <li><a href="#announcements">Announcements</a></li>
                 <li><a href="#results">Results</a></li>

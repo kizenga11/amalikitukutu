@@ -50,12 +50,50 @@ src/lib/grading.test.ts  Vitest unit tests
    | Variable | Where to find it |
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API (anon/public) |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API (service_role, **secret**) |
-   | `DATABASE_URL` | Supabase → Project Settings → Database → Connection string |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API (anon/publishable) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API (service_role/secret, **secret**) |
+   | `DATABASE_URL` | Supabase → Project Settings → Database → Connection string (migrations pekee) |
 
    > Never commit `.env.local` or share the service role key. It is already
    > ignored by `.gitignore`.
+
+   **Automatic connection with a Personal Access Token:** put only
+   `SUPABASE_ACCESS_TOKEN=<sbp_...>` (Supabase Dashboard → Account → Access Tokens)
+   in `.env.local` and run:
+
+   ```bash
+   node scripts/connect-supabase.mjs
+   ```
+
+   It resolves your project and API keys via the Management API, writes the three
+   required variables into `.env.local`, and verifies the database connection
+   (without running migrations). The token needs **Projects: Read**, **API Keys:
+   Read**, **API Key Secrets: Read**, and optionally **Database: Read** for the
+   direct SQL check. If you have several projects, set `SUPABASE_PROJECT_REF` or
+   pass the ref as an argument.
+
+3. Set your deployed domain (for the shareable greeting link and WhatsApp preview):
+
+   | Variable | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_SITE_URL` | Your live URL without a trailing slash, e.g. `https://amalikitukutu.vercel.app` |
+
+## Shareable Christmas / New Year greeting link
+
+After deploying, share:
+
+```
+https://<your-domain>/salamu
+```
+
+It is a public page (no login required) with the Christmas greeting from the
+leadership of Amali Kitukutu, the 2026 → 2027 graphics, and **Share on WhatsApp**
+/ **Copy link** buttons. WhatsApp and other messaging apps show a rich preview
+using `src/app/salamu/opengraph-image.tsx` (1200×630 PNG generated automatically).
+
+Set `NEXT_PUBLIC_SITE_URL` in your hosting provider's environment variables to
+your real domain before deploying, so the preview image URL is absolute and
+loads correctly inside WhatsApp. Default fallback: `https://www.amalikitukutu.com`.
 
 ## Database setup
 

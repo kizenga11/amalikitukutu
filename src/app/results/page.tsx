@@ -241,6 +241,10 @@ function ResultsView() {
       <section className="results-section results-section-public" id="results">
         <div className="results-container">
           <div className="results-header">
+            <button type="button" className="results-back" onClick={() => { window.location.href = "/"; }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+              Rudi kwenye Tovuti
+            </button>
             <h2 className="results-title">Matokeo ya Mitihani</h2>
             <p className="results-subtitle">Chagua mwaka wa masomo na mtihani, kisha tafuta kwa namba ya usajili ya mwanafunzi.</p>
           </div>

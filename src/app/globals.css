@@ -249,7 +249,15 @@ button:disabled, select:disabled { cursor: not-allowed; }
 	font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 .site-landing .results-container { max-width: 1200px; margin: 0 auto; }
-.site-landing .results-header { text-align: center; margin-bottom: 50px; }
+.site-landing .results-header { text-align: center; margin-bottom: 50px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.site-landing .results-section-public .results-header { margin-bottom: 30px; }
+.site-landing .results-back {
+	display: inline-flex; align-items: center; gap: 6px; background: var(--lp-primary); color: #fff; border: 0;
+	border-radius: 10px; padding: 8px 16px; font-size: .9rem; font-weight: 600; cursor: pointer;
+	transition: opacity .2s; white-space: nowrap;
+}
+.site-landing .results-back:hover { opacity: .9; }
+.site-landing .results-back svg { flex: 0 0 auto; }
 .site-landing .results-title {
 	font-size: 32px; font-weight: 700; color: var(--lp-primary); margin-bottom: 12px;
 	position: relative; display: inline-block; font-family: var(--font-poppins, "Poppins"), sans-serif;
@@ -377,10 +385,22 @@ button:disabled, select:disabled { cursor: not-allowed; }
 .site-landing .results-choose-another { max-width: 700px; margin: 0 auto; padding: 10px 20px 0; font-size: .9rem; }
 @media (max-width: 620px) {
 	.site-landing .slip-summary { grid-template-columns: repeat(2, 1fr); }
-	.site-landing .slip-head { flex-direction: column; }
+	.site-landing .slip-head { flex-direction: column; align-items: flex-start; }
+	.site-landing .results-header { margin-bottom: 34px; }
+	.site-landing .results-back { width: fit-content; padding: 9px 16px; font-size: .85rem; }
+	.site-landing .slip-close { justify-content: flex-start; width: fit-content; font-size: .85rem; padding: 7px 14px; }
+	.site-landing .slip-close svg { width: 14px; height: 14px; }
 }
 @media (max-width: 480px) {
 	.site-landing .results-student-btn { width: 100%; }
+	.site-landing .results-section-public { min-height: 55vh; padding-top: 18px; }
+	.site-landing .results-header { margin-bottom: 26px; }
+	.site-landing .results-title { font-size: 26px; margin-bottom: 8px; }
+	.site-landing .results-subtitle { font-size: .85rem; }
+	.site-landing .slip-close { justify-content: flex-start; width: fit-content; font-size: .85rem; padding: 7px 14px; }
+	.site-landing .slip-close svg { width: 14px; height: 14px; }
+	.site-landing .slip-student { font-size: 1.15rem; }
+	.site-landing .slip-table th, .site-landing .slip-table td { font-size: .82rem; padding: 7px 10px; }
 }
 
 /* ============================================================
@@ -4208,4 +4228,533 @@ select.st-input:disabled { background: var(--page); color: #a1a1aa; cursor: not-
   .isal-signatures { margin-top: 2.5mm; gap: 1.6mm; break-inside: avoid; page-break-inside: avoid; }
   .isal-signature-row { grid-template-columns: 26mm 1fr 17mm 1fr; font-size: 9.5pt; gap: 1.6mm; }
   .isal-sig-line { height: 4.2mm; }
+}
+
+/* ============================================================
+   CHRISTMAS GREETING  (school leadership seasonal message)
+   ============================================================ */
+.christmas-section {
+	padding: 36px 24px;
+	background: #f4f4f5;
+	display: grid;
+	gap: 24px;
+}
+.christmas-greeting {
+	--cg-gold: #f0cf86;
+	--cg-gold-soft: rgba(240, 207, 134, .38);
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	color: #fff;
+	background:
+		radial-gradient(50% 95% at 84% 45%, rgba(240, 207, 134, .22), transparent 65%),
+		radial-gradient(45% 80% at 0% 0%, rgba(126, 224, 176, .12), transparent 60%),
+		linear-gradient(125deg, #0b2419 0%, #143b2b 52%, #1e5c42 100%);
+	border: 1px solid var(--cg-gold-soft);
+	box-shadow: 0 24px 60px -28px rgba(6, 28, 18, .72);
+}
+.christmas-greeting::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 2px;
+	z-index: 2;
+	background: linear-gradient(90deg, transparent 0%, rgba(240, 207, 134, .85) 35%, rgba(240, 207, 134, .85) 65%, transparent 100%);
+}
+.christmas-greeting::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	opacity: .26;
+	background-image: radial-gradient(rgba(255, 246, 216, .75) 1.2px, transparent 1.2px);
+	background-size: 34px 34px;
+	-webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 100%);
+	mask-image: linear-gradient(90deg, transparent 40%, #000 100%);
+	animation: cg-snow-drift 14s linear infinite;
+}
+.christmas-greeting-copy { position: relative; z-index: 1; min-width: 0; }
+.christmas-greeting-art { position: relative; z-index: 1; display: grid; place-items: center; flex: 0 0 auto; }
+.christmas-greeting-art .christmas-tree {
+	width: 100%;
+	height: auto;
+	display: block;
+	filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .35));
+}
+.christmas-greeting-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: .5rem;
+	margin: 0 0 1rem;
+	padding: .35rem .85rem;
+	font-size: .7rem;
+	font-weight: 600;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--cg-gold);
+	background: rgba(240, 207, 134, .12);
+	border: 1px solid rgba(240, 207, 134, .35);
+	border-radius: 40px;
+}
+.cg-pill-dot {
+	width: .42rem;
+	height: .42rem;
+	border-radius: 50%;
+	background: #ffd166;
+	box-shadow: 0 0 8px 2px rgba(255, 209, 102, .7);
+	animation: cg-twinkle 1.8s ease-in-out infinite;
+}
+.christmas-greeting-title {
+	margin: 0;
+	font-family: var(--font-poppins, "Poppins"), sans-serif;
+	font-weight: 600;
+	letter-spacing: -.015em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 14px rgba(0, 0, 0, .25);
+}
+.christmas-greeting-body { margin: .9rem 0 0; color: rgba(255, 255, 255, .88); }
+.christmas-greeting-en {
+	margin: .85rem 0 0;
+	padding-left: .85rem;
+	border-left: 2px solid var(--cg-gold);
+	color: rgba(255, 255, 255, .66);
+	font-style: italic;
+}
+.christmas-greeting-sign {
+	display: inline-block;
+	margin: 1.1rem 0 0;
+	padding-top: .6rem;
+	border-top: 1px solid var(--cg-gold-soft);
+	color: var(--cg-gold);
+	font-weight: 600;
+	letter-spacing: .01em;
+}
+
+/* Featured card on the public landing page */
+.christmas-greeting--landing {
+	max-width: 1280px;
+	margin: 0 auto;
+	padding: clamp(1.75rem, 3.5vw, 3rem) clamp(1.5rem, 4vw, 3.5rem);
+	border-radius: 24px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(190px, 250px);
+	align-items: center;
+	gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+.christmas-greeting--landing .christmas-greeting-art { width: clamp(190px, 22vw, 250px); }
+.christmas-greeting--landing .christmas-greeting-title {
+	font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+	line-height: 1.22;
+}
+.christmas-greeting--landing .christmas-greeting-body {
+	font-size: 1rem;
+	line-height: 1.75;
+	max-width: 46rem;
+}
+.christmas-greeting--landing .christmas-greeting-en {
+	font-size: .88rem;
+	line-height: 1.6;
+	max-width: 44rem;
+}
+.christmas-greeting--landing .christmas-greeting-sign { font-size: .87rem; }
+
+/* Compact decorated card inside the staff and student login forms */
+.christmas-greeting--auth {
+	display: grid;
+	grid-template-columns: 58px minmax(0, 1fr);
+	align-items: center;
+	gap: .75rem;
+	margin-bottom: 1.1rem;
+	padding: .7rem .85rem;
+	border-radius: .95rem;
+}
+.christmas-greeting-art--mini { width: 58px; }
+.christmas-greeting--auth .christmas-greeting-eyebrow {
+	margin-bottom: .3rem;
+	padding: .2rem .55rem;
+	font-size: .55rem;
+	letter-spacing: .09em;
+}
+.christmas-greeting--auth .christmas-greeting-title { font-size: .9rem; line-height: 1.28; }
+.christmas-greeting--auth .christmas-greeting-body {
+	font-size: .76rem;
+	line-height: 1.45;
+	margin-top: .3rem;
+}
+.christmas-greeting--auth .christmas-greeting-sign {
+	font-size: .68rem;
+	margin-top: .35rem;
+	padding-top: .3rem;
+}
+.christmas-greeting-year {
+	margin: .4rem 0 0;
+	font-size: .7rem;
+	font-weight: 600;
+	color: rgba(255, 255, 255, .78);
+	white-space: nowrap;
+}
+.cg-year-old { color: rgba(255, 255, 255, .55); }
+.cg-year-arrow {
+	display: inline-block;
+	margin: 0 .3rem;
+	color: var(--cg-gold);
+	animation: cg-arrow-nudge 2.4s ease-in-out infinite;
+}
+.cg-year-new {
+	color: var(--cg-gold);
+	text-shadow: 0 0 10px rgba(240, 207, 134, .55);
+}
+.cg-year-label { font-weight: 500; color: rgba(255, 255, 255, .7); }
+
+/* Twinkling lights, ornaments and star */
+.cg-light,
+.cg-ornament,
+.cg-star,
+.cg-halo,
+.cg-sparkle { transform-box: fill-box; transform-origin: center; }
+.cg-light { animation: cg-twinkle 1.7s ease-in-out infinite; }
+.cg-ornament { animation: cg-shimmer 3.2s ease-in-out infinite; }
+.cg-star { animation: cg-star-pulse 2.6s ease-in-out infinite; }
+.cg-halo { animation: cg-halo-pulse 4s ease-in-out infinite; }
+.cg-sparkle { animation: cg-sparkle-float 2.8s ease-in-out infinite; }
+
+@keyframes cg-twinkle {
+	0%, 100% { opacity: .3; transform: scale(.75); }
+	50% { opacity: 1; transform: scale(1.3); }
+}
+@keyframes cg-shimmer {
+	0%, 100% { opacity: .8; transform: scale(.96); }
+	50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes cg-star-pulse {
+	0%, 100% { opacity: .85; transform: scale(.95); }
+	50% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes cg-halo-pulse {
+	0%, 100% { opacity: .6; transform: scale(.95); }
+	50% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes cg-sparkle-float {
+	0%, 100% { opacity: .15; transform: translateY(0) scale(.7); }
+	50% { opacity: .9; transform: translateY(-4px) scale(1.2); }
+}
+@keyframes cg-snow-drift {
+	from { background-position: 0 0; }
+	to { background-position: 0 34px; }
+}
+
+/* Keep the login form fully visible on short viewports */
+@media (max-height: 700px) {
+	.christmas-greeting--auth {
+		grid-template-columns: 48px minmax(0, 1fr);
+		margin-bottom: .7rem;
+		padding: .55rem .7rem;
+		gap: .6rem;
+	}
+	.christmas-greeting-art--mini { width: 48px; }
+	.christmas-greeting--auth .christmas-greeting-title { font-size: .84rem; }
+	.christmas-greeting--auth .christmas-greeting-body { font-size: .72rem; margin-top: .2rem; }
+	.christmas-greeting--auth .christmas-greeting-sign { margin-top: .25rem; }
+}
+@media (max-height: 600px) {
+	.christmas-greeting--auth .christmas-greeting-body,
+	.christmas-greeting--auth .christmas-greeting-sign { display: none; }
+}
+@media (max-height: 480px) {
+	.christmas-greeting--auth { display: none; }
+}
+/* Farewell 2026 / Welcome 2027 card */
+.newyear-card {
+	--cg-gold: #f0cf86;
+	--cg-gold-soft: rgba(240, 207, 134, .38);
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	max-width: 1280px;
+	margin: 0 auto;
+	padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.5rem, 4vw, 3.25rem);
+	border-radius: 24px;
+	border: 1px solid var(--cg-gold-soft);
+	background:
+		radial-gradient(45% 90% at 88% 30%, rgba(240, 207, 134, .2), transparent 65%),
+		radial-gradient(35% 80% at 5% 100%, rgba(126, 224, 176, .14), transparent 60%),
+		linear-gradient(120deg, #0e2d20 0%, #174433 55%, #1b533d 100%);
+	box-shadow: 0 24px 60px -28px rgba(6, 28, 18, .72);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+	align-items: center;
+	gap: clamp(1.25rem, 3vw, 2.5rem);
+	color: #fff;
+}
+.newyear-card::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 2px;
+	z-index: 2;
+	background: linear-gradient(90deg, transparent 0%, rgba(240, 207, 134, .85) 35%, rgba(240, 207, 134, .85) 65%, transparent 100%);
+}
+.newyear-card-copy { position: relative; z-index: 1; min-width: 0; }
+.newyear-card-title {
+	margin: 0;
+	font-family: var(--font-poppins, "Poppins"), sans-serif;
+	font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -.015em;
+	text-wrap: balance;
+	text-shadow: 0 2px 14px rgba(0, 0, 0, .25);
+}
+.newyear-card-body {
+	margin: .85rem 0 0;
+	font-size: .98rem;
+	line-height: 1.7;
+	color: rgba(255, 255, 255, .88);
+	max-width: 46rem;
+}
+.newyear-card-art { position: relative; z-index: 1; }
+.newyear-art {
+	width: 100%;
+	height: auto;
+	display: block;
+	filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .3));
+}
+.ny-number {
+	font-family: var(--font-poppins, "Poppins"), sans-serif;
+	font-size: 27px;
+	font-weight: 700;
+	letter-spacing: .02em;
+}
+.ny-number--old { fill: rgba(255, 255, 255, .62); }
+.ny-number--new { fill: #0e2d20; font-size: 31px; }
+
+@keyframes cg-arrow-nudge {
+	0%, 100% { transform: translateX(0); opacity: .75; }
+	50% { transform: translateX(3px); opacity: 1; }
+}
+@keyframes ny-firework {
+	0% { opacity: 0; transform: scale(.35); }
+	25% { opacity: 1; transform: scale(1.05); }
+	70% { opacity: .85; transform: scale(1.12); }
+	100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes ny-confetti {
+	0%, 100% { opacity: .2; transform: translateY(-4px) rotate(0deg); }
+	50% { opacity: .95; transform: translateY(5px) rotate(90deg); }
+}
+@keyframes ny-plate {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-3px); }
+}
+.ny-firework,
+.ny-confetti,
+.ny-year-old,
+.ny-arrow,
+.ny-year-new { transform-box: fill-box; transform-origin: center; }
+.ny-firework { animation: ny-firework 3s ease-out infinite; }
+.ny-confetti { animation: ny-confetti 3.2s ease-in-out infinite; }
+.ny-year-old { animation: ny-plate 5s ease-in-out infinite; }
+.ny-year-new { animation: ny-plate 3.6s ease-in-out infinite; }
+.ny-arrow { animation: cg-arrow-nudge 2.4s ease-in-out infinite; }
+
+@media (max-width: 820px) {
+	.christmas-section { padding: 24px 16px; gap: 18px; }
+	.christmas-greeting--landing {
+		grid-template-columns: 1fr;
+		justify-items: center;
+		text-align: center;
+		gap: 1.5rem;
+	}
+	.christmas-greeting--landing .christmas-greeting-art { width: 205px; }
+	.christmas-greeting--landing .christmas-greeting-en,
+	.christmas-greeting--landing .christmas-greeting-body { max-width: none; }
+	.christmas-greeting--landing .christmas-greeting-en { border-left: 0; padding-left: 0; }
+	.newyear-card {
+		grid-template-columns: 1fr;
+		justify-items: center;
+		text-align: center;
+		gap: 1.25rem;
+	}
+	.newyear-card .christmas-greeting-eyebrow { margin-bottom: .75rem; }
+	.newyear-card-body { max-width: none; }
+	.newyear-card-art { width: min(320px, 100%); }
+}
+@media (max-width: 480px) {
+	.christmas-greeting--landing .christmas-greeting-title { font-size: 1.35rem; }
+	.christmas-greeting--landing .christmas-greeting-art { width: 175px; }
+	.newyear-card-title { font-size: 1.3rem; }
+}
+@media (max-height: 600px) {
+	.christmas-greeting-year { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.christmas-greeting,
+	.christmas-greeting *,
+	.christmas-greeting *::before,
+	.christmas-greeting *::after,
+	.newyear-card,
+	.newyear-card *,
+	.newyear-card *::before,
+	.newyear-card *::after { animation: none !important; }
+}
+
+/* ============================================================
+   SHAREABLE GREETING LINK  (/salamu — public, WhatsApp ready)
+   ============================================================ */
+.salamu-page { min-height: 100dvh; display: flex; flex-direction: column; }
+.salamu-page .salamu-header { position: relative; }
+.salamu-main { flex: 1; }
+.salamu-intro {
+	text-align: center;
+	padding-top: 36px;
+	padding-bottom: 4px;
+}
+.salamu-kicker {
+	margin: 0 0 .4rem;
+	font-size: .75rem;
+	font-weight: 700;
+	letter-spacing: .16em;
+	text-transform: uppercase;
+	color: #2c6b4f;
+}
+.salamu-intro h1 {
+	margin: 0;
+	font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+	color: #18181b;
+}
+.salamu-intro p:last-child { margin: .5rem 0 0; color: #52525b; font-size: .98rem; }
+.salamu-actions {
+	display: flex;
+	justify-content: center;
+	padding: 0 24px 36px;
+}
+.salamu-share { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.salamu-share .btn svg { width: 1.05rem; height: 1.05rem; }
+.salamu-page .salamu-footer { padding: 20px 0; }
+.salamu-footer-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+	font-size: .85rem;
+	color: #52525b;
+}
+.salamu-footer-row a { color: #1b4332; font-weight: 600; text-decoration: none; }
+.salamu-footer-row a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+	.salamu-intro { padding-top: 24px; }
+	.salamu-header .nav-desktop { display: none; }
+	.salamu-footer-row { justify-content: center; text-align: center; }
+	.salamu-share .btn { padding: 10px 20px; font-size: .92rem; }
+}
+
+/* ============================================================
+   SUBJECT CATALOGUE  (bilingual details for every subject)
+   ============================================================ */
+/* Accordion rows shared by landing page and /masomo */
+.site-landing .subject-details { border-bottom: 1px solid #eef2ef; }
+.site-landing .subject-details:last-child { border-bottom: none; }
+.site-landing .subject-details summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+	list-style: none;
+	padding: 11px 6px;
+	font-weight: 600;
+	color: #27272a;
+	transition: color .2s ease, background-color .2s ease;
+}
+.site-landing .subject-details summary::-webkit-details-marker { display: none; }
+.site-landing .subject-details summary::after {
+	content: "+";
+	flex: 0 0 auto;
+	width: 1.35rem;
+	height: 1.35rem;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--lp-primary-soft);
+	color: var(--lp-primary-light);
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1;
+	transition: transform .2s ease, background-color .2s ease, color .2s ease;
+}
+.site-landing .subject-details[open] summary {
+	color: var(--lp-primary);
+	background: #f8faf9;
+}
+.site-landing .subject-details[open] summary::after {
+	content: "−";
+	background: var(--lp-primary);
+	color: #fff;
+}
+.site-landing .subject-details summary:focus-visible { outline: 3px solid var(--lp-accent); outline-offset: -2px; }
+.site-landing .subject-details-body {
+	background: #f4f8f5;
+	padding: 12px 16px;
+	margin-bottom: 10px;
+	border-radius: 10px;
+	font-size: .9rem;
+	line-height: 1.65;
+	color: #3f3f46;
+}
+.site-landing .subject-details-body p { margin: 0; }
+.site-landing .subject-details-body p + p { margin-top: .55rem; padding-top: .55rem; border-top: 1px dashed #d8e5dc; }
+.site-landing .subject-details-body b { color: #18181b; }
+.site-landing .subject-details-body p[lang="en"] { color: #52525b; }
+
+/* Vocational certification note */
+.site-landing .subject-note { margin-top: 22px; }
+.site-landing .subject-vocational-note {
+	border-left: 4px solid var(--lp-accent);
+	background: #eef4f6;
+	padding: 12px 18px;
+	border-radius: 0 10px 10px 0;
+	font-size: .9rem;
+	line-height: 1.65;
+	color: #2f3b45;
+}
+.site-landing .subject-vocational-note p { margin: 0; }
+.site-landing .subject-vocational-note p + p { margin-top: .45rem; }
+.site-landing .subject-vocational-note p[lang="en"] { font-style: italic; color: #4b5a66; }
+
+/* Dedicated /masomo page (matches the supplied revision layout) */
+.site-landing .subjects-intro {
+	max-width: 760px;
+	text-align: left;
+	padding-top: 32px;
+	padding-bottom: 48px;
+}
+.site-landing .subjects-intro > h1 {
+	font-size: clamp(1.6rem, 3vw, 1.9rem);
+	line-height: 1.2;
+	margin: 0 0 8px;
+	color: #17232e;
+}
+.site-landing .subjects-intro > p:first-of-type { margin: 0 0 22px; color: var(--lp-gray); }
+.subject-catalog-page .subject-stream-section h2 {
+	font-size: 1.25rem;
+	color: var(--lp-primary-light);
+	margin: 28px 0 4px;
+}
+.subject-catalog-page .subject-group-block { margin-top: 14px; }
+.subject-catalog-page .subject-group-block h3 {
+	font-size: 1rem;
+	margin: 16px 0 4px;
+	color: #18181b;
+}
+.subject-catalog-page .subject-details-list {
+	background: #fff;
+	border: 1px solid #e4e8ea;
+	border-radius: 12px;
+	padding: 4px 14px;
+}
+.site-landing .subject-stream-divider { border: 0; border-top: 1px solid #d8e0e4; margin: 32px 0 0; }
+@media (max-width: 640px) {
+	.site-landing .subjects-intro { padding-top: 20px; padding-bottom: 32px; }
 }

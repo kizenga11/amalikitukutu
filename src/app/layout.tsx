@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Script from "next/script";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import { siteUrl } from "@/lib/site-url";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const poppins = Poppins({
@@ -14,8 +15,6 @@ const poppins = Poppins({
 
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_ID ?? "G-XXXXXXXXXX";
 const hasAnalytics = gaMeasurementId !== "G-XXXXXXXXXX";
-
-const siteUrl = "https://www.amalikitukutu.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
