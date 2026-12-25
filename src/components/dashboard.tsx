@@ -359,7 +359,7 @@ export default function Dashboard({
           {(RESULTS_YEAR_KEYS.has(effectiveActive) || STREAM_RESULTS_KEYS.has(effectiveActive)) && (
             <ResultsToolbar
               title={navItemLabel(effectiveActive)}
-              subtitle="Chagua mwaka wa masomo kuona mitihani, tarehe na matokeo ya mwaka huo."
+              subtitle="Select an academic year to view exams, dates, and results for that year."
             />
           )}
           <ResultsYearKeyed>

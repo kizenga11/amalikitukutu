@@ -166,11 +166,11 @@ export function ResultsToolbar({
               {loading ? (
                 <option value="">Inapakia miaka…</option>
               ) : years.length === 0 ? (
-                <option value="">Hakuna miaka</option>
+                <option value="">No years</option>
               ) : (
                 years.map((item) => (
                   <option key={item} value={item}>
-                    {item}{item === activeYear ? " (ya sasa)" : ""} · {examCounts[item] ?? 0} mitihani
+                    {item}{item === activeYear ? " (current)" : ""} · {examCounts[item] ?? 0} exam(s)
                   </option>
                 ))
               )}
@@ -178,7 +178,7 @@ export function ResultsToolbar({
           </label>
           {exams.length > 0 ? (
             <div className="ry-year-dates">
-              <strong>{exams.length} mitihani</strong>
+              <strong>{exams.length} exam(s)</strong>
               <span>
                 {formatExamDate(exams[exams.length - 1].start_date)} – {formatExamDate(exams[0].start_date)}
               </span>
