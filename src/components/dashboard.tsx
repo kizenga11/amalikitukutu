@@ -713,6 +713,7 @@ function PeriodPicker({
 }
 
 function SettingsPanel({ active, onSave }: { active: Period; onSave: (period: Period) => void }) {
+  const [settingsTab, setSettingsTab] = useState<"general" | "school" | "whatsapp">("general");
   const [yearId, setYearId] = useState(active.yearId);
   const [term, setTerm] = useState<TermNumber>(active.term);
   const [saved, setSaved] = useState(false);
@@ -720,6 +721,7 @@ function SettingsPanel({ active, onSave }: { active: Period; onSave: (period: Pe
   const terms = getYear(yearId).terms;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync form when saved active period changes
     setYearId(active.yearId);
     setTerm(active.term);
   }, [active.yearId, active.term]);
@@ -849,80 +851,108 @@ function SettingsPanel({ active, onSave }: { active: Period; onSave: (period: Pe
           <h2 className="page-title">Settings</h2>
           <p className="page-sub">Manage your school portal configuration.</p>
         </div>
-        <span className="active-chip">● Active: {termLabel(active.term)} · {yearLabel(active.yearId)}</span>
+        <span className="active-chip">Active: {termLabel(active.term)} · {yearLabel(active.yearId)}</span>
       </div>
 
-      <div className="settings-card">
-        <div className="panel-head">
-          <div>
-            <h3 className="panel-title">Academic Calendar</h3>
-            <p className="panel-sub">Set the Active Academic Year and Active Term used across the portal.</p>
-          </div>
-        </div>
-
-        <div className="settings-form">
-          <label className="settings-field">
-            <span className="settings-field-label">Active Academic Year</span>
-            <select className="settings-select" value={yearId} onChange={(event) => setYearId(event.target.value)}>
-              {academicYears.map((year) => (
-                <option key={year.id} value={year.id}>{year.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className="settings-field">
-            <span className="settings-field-label">Active Term</span>
-            <select className="settings-select" value={term} onChange={(event) => setTerm(Number(event.target.value) as TermNumber)}>
-              {terms.map((t) => (
-                <option key={t} value={t}>{termLabel(t)}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="settings-actions">
-          <span className={`settings-status${saved ? " settings-status--ok" : ""}`}>
-            {saved ? "Saved" : dirty ? "Unsaved changes" : "Up to date"}
-          </span>
-          <button className="settings-save" onClick={handleSave} disabled={!dirty}>
-            {icons.check}<span>Save changes</span>
+      <div className="settings-tabs" role="tablist" aria-label="Settings sections">
+        {([
+          { key: "general", label: "General" },
+          { key: "school", label: "School Info" },
+          { key: "whatsapp", label: "SMS & WhatsApp" },
+        ] as const).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={settingsTab === tab.key}
+            className={`settings-tab${settingsTab === tab.key ? " settings-tab--active" : ""}`}
+            onClick={() => setSettingsTab(tab.key)}
+          >
+            {tab.label}
           </button>
-        </div>
+        ))}
       </div>
 
-      <PromotionPanel
-        activeYear={active.yearId}
-        onPromoted={(year) => onSave({ yearId: year, term: 1 })}
-      />
+      {settingsTab === "general" && (
+        <div className="settings-stack">
+          <div className="settings-card settings-card--wide">
+            <div className="panel-head">
+              <div>
+                <h3 className="panel-title">Academic Calendar</h3>
+                <p className="panel-sub">Set the active academic year and term used across the portal.</p>
+              </div>
+              <span className={`settings-status${saved ? " settings-status--ok" : ""}`}>
+                {saved ? "Saved" : dirty ? "Unsaved changes" : "Up to date"}
+              </span>
+            </div>
 
-      <div className="settings-card">
-        <div className="panel-head">
-          <div>
-            <h3 className="panel-title">School Information</h3>
-            <p className="panel-sub">Official details shown on printed result reports.</p>
+            <div className="settings-form">
+              <label className="settings-field">
+                <span className="settings-field-label">Active Academic Year</span>
+                <select className="settings-select" value={yearId} onChange={(event) => setYearId(event.target.value)}>
+                  {academicYears.map((year) => (
+                    <option key={year.id} value={year.id}>{year.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="settings-field">
+                <span className="settings-field-label">Active Term</span>
+                <select className="settings-select" value={term} onChange={(event) => setTerm(Number(event.target.value) as TermNumber)}>
+                  {terms.map((t) => (
+                    <option key={t} value={t}>{termLabel(t)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="settings-actions">
+              <button className="settings-save" onClick={handleSave} disabled={!dirty}>
+                {icons.check}<span>Save changes</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        {schoolLoading ? (
-          <div className="me-loading-panel">Loading…</div>
-        ) : (
-          <>
-            <div className="settings-form settings-form--stack">
-              <label className="settings-field">
-                <span className="settings-field-label">School Name</span>
-                <input className="settings-input" value={school.name} onChange={(event) => setSchool({ ...school, name: event.target.value })} placeholder="e.g. AMALI SECONDARY SCHOOL" />
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">District (Wilaya)</span>
-                <input className="settings-input" value={school.district} onChange={(event) => setSchool({ ...school, district: event.target.value })} placeholder="e.g. KINONDONI" />
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">Council</span>
-                <input className="settings-input" value={school.council} onChange={(event) => setSchool({ ...school, council: event.target.value })} placeholder="e.g. ILALA MUNICIPAL COUNCIL" />
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">Address (P.O. Box)</span>
-                <input className="settings-input" value={school.address} onChange={(event) => setSchool({ ...school, address: event.target.value })} placeholder="e.g. P.O. Box 12345, DAR ES SALAAM" />
-              </label>
+          <PromotionPanel
+            activeYear={active.yearId}
+            onPromoted={(year) => onSave({ yearId: year, term: 1 })}
+          />
+        </div>
+      )}
+
+      {settingsTab === "school" && (
+        <div className="settings-card settings-card--wide">
+          <div className="panel-head">
+            <div>
+              <h3 className="panel-title">School Information</h3>
+              <p className="panel-sub">Official details shown on printed result reports.</p>
+            </div>
+            <span className={`settings-status${schoolSaved ? " settings-status--ok" : ""}`}>
+              {schoolSaved ? "Saved" : schoolDirty ? "Unsaved changes" : "Up to date"}
+            </span>
+          </div>
+
+          {schoolLoading ? (
+            <div className="me-loading-panel">Loading...</div>
+          ) : (
+            <>
+              <div className="settings-form">
+                <label className="settings-field">
+                  <span className="settings-field-label">School Name</span>
+                  <input className="settings-input" value={school.name} onChange={(event) => setSchool({ ...school, name: event.target.value })} placeholder="e.g. KITUKUTU TECHNICAL SECONDARY SCHOOL" />
+                </label>
+                <label className="settings-field">
+                  <span className="settings-field-label">District (Wilaya)</span>
+                  <input className="settings-input" value={school.district} onChange={(event) => setSchool({ ...school, district: event.target.value })} placeholder="e.g. MISUNGWI" />
+                </label>
+                <label className="settings-field">
+                  <span className="settings-field-label">Council (Halmashauri)</span>
+                  <input className="settings-input" value={school.council} onChange={(event) => setSchool({ ...school, council: event.target.value })} placeholder="e.g. MISUNGWI DISTRICT COUNCIL" />
+                </label>
+                <label className="settings-field">
+                  <span className="settings-field-label">Address (P.O. Box)</span>
+                  <input className="settings-input" value={school.address} onChange={(event) => setSchool({ ...school, address: event.target.value })} placeholder="e.g. P.O. Box 12345, MWANZA" />
+                </label>
+              </div>
               <div className="settings-logo-grid">
                 <label className="settings-field">
                   <span className="settings-field-label">Union Logo (left)</span>
@@ -941,68 +971,65 @@ function SettingsPanel({ active, onSave }: { active: Period; onSave: (period: Pe
                   )}
                 </label>
               </div>
-            </div>
-            {schoolError && <p className="error-message" role="alert">{schoolError}</p>}
-            <div className="settings-actions">
-              <span className={`settings-status${schoolSaved ? " settings-status--ok" : ""}`}>
-                {schoolSaved ? "Saved" : schoolDirty ? "Unsaved changes" : "Up to date"}
-              </span>
-              <button className="settings-save" onClick={handleSchoolSave} disabled={!schoolDirty}>
-                {icons.check}<span>Save changes</span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="settings-card">
-        <div className="panel-head">
-          <div>
-            <h3 className="panel-title">WhatsApp Links</h3>
-            <p className="panel-sub">
-              Added automatically to every results SMS sent to parents. Leave a link empty to leave that sentence out of the SMS.
-            </p>
-          </div>
+              {schoolError && <p className="error-message" role="alert">{schoolError}</p>}
+              <div className="settings-actions">
+                <button className="settings-save" onClick={handleSchoolSave} disabled={!schoolDirty}>
+                  {icons.check}<span>Save changes</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
+      )}
 
-        {whatsappLoading ? (
-          <div className="me-loading-panel">Loading…</div>
-        ) : (
-          <>
-            <div className="settings-form settings-form--stack">
-              <label className="settings-field">
-                <span className="settings-field-label">Results WhatsApp Link</span>
-                <input
-                  className="settings-input"
-                  value={whatsapp.results}
-                  onChange={(event) => setWhatsapp({ ...whatsapp, results: event.target.value })}
-                  placeholder="e.g. https://chat.whatsapp.com/AbCdEfGhIjK"
-                />
-                <span className="settings-note">SMS ends with: Tazama matokeo kamili kwenye WhatsApp: {"<link>"}</span>
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">Parents&rsquo; Group WhatsApp Link</span>
-                <input
-                  className="settings-input"
-                  value={whatsapp.parentsGroup}
-                  onChange={(event) => setWhatsapp({ ...whatsapp, parentsGroup: event.target.value })}
-                  placeholder="e.g. https://chat.whatsapp.com/AbCdEfGhIjK"
-                />
-                <span className="settings-note">SMS ends with: Bonyeza link ifuatayo kujiunga na kundi la wazazi la shule: {"<link>"}</span>
-              </label>
+      {settingsTab === "whatsapp" && (
+        <div className="settings-card settings-card--wide">
+          <div className="panel-head">
+            <div>
+              <h3 className="panel-title">WhatsApp Links</h3>
+              <p className="panel-sub">Added automatically to every results SMS sent to parents. Leave a link empty to skip that sentence.</p>
             </div>
-            {whatsappError && <p className="error-message" role="alert">{whatsappError}</p>}
-            <div className="settings-actions">
-              <span className={`settings-status${whatsappSaved ? " settings-status--ok" : ""}`}>
-                {whatsappSaved ? "Saved" : whatsappDirty ? "Unsaved changes" : "Up to date"}
-              </span>
-              <button className="settings-save" onClick={handleWhatsappSave} disabled={!whatsappDirty}>
-                {icons.check}<span>Save changes</span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+            <span className={`settings-status${whatsappSaved ? " settings-status--ok" : ""}`}>
+              {whatsappSaved ? "Saved" : whatsappDirty ? "Unsaved changes" : "Up to date"}
+            </span>
+          </div>
+
+          {whatsappLoading ? (
+            <div className="me-loading-panel">Loading...</div>
+          ) : (
+            <>
+              <div className="settings-form">
+                <label className="settings-field">
+                  <span className="settings-field-label">Results WhatsApp Link</span>
+                  <input
+                    className="settings-input"
+                    value={whatsapp.results}
+                    onChange={(event) => setWhatsapp({ ...whatsapp, results: event.target.value })}
+                    placeholder="e.g. https://chat.whatsapp.com/AbCdEfGhIjK"
+                  />
+                  <span className="settings-note">SMS ends with: Tazama matokeo kamili kwenye WhatsApp: {"<link>"}</span>
+                </label>
+                <label className="settings-field">
+                  <span className="settings-field-label">Parents&rsquo; Group WhatsApp Link</span>
+                  <input
+                    className="settings-input"
+                    value={whatsapp.parentsGroup}
+                    onChange={(event) => setWhatsapp({ ...whatsapp, parentsGroup: event.target.value })}
+                    placeholder="e.g. https://chat.whatsapp.com/AbCdEfGhIjK"
+                  />
+                  <span className="settings-note">SMS ends with: Bonyeza link ifuatayo kujiunga na kundi la wazazi la shule: {"<link>"}</span>
+                </label>
+              </div>
+              {whatsappError && <p className="error-message" role="alert">{whatsappError}</p>}
+              <div className="settings-actions">
+                <button className="settings-save" onClick={handleWhatsappSave} disabled={!whatsappDirty}>
+                  {icons.check}<span>Save changes</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

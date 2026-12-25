@@ -5377,3 +5377,18 @@ select.st-input:disabled { background: var(--page); color: #a1a1aa; cursor: not-
 	.site-landing .best-student-card--1 { grid-column: auto; }
 	.site-landing .best-student-card { padding: 13px 14px; }
 }
+/* Settings tabs layout */
+.settings-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: .25rem 0 1rem; }
+.settings-tab {
+  border: 1px solid var(--line); background: var(--white); color: var(--text);
+  padding: .6rem 1rem; border-radius: .55rem; font-size: .84rem; font-weight: 600;
+  cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
+}
+.settings-tab:hover { background: #f8faf9; border-color: #cbd5d0; }
+.settings-tab--active { background: var(--primary-soft); border-color: rgba(27,67,50,.25); color: var(--primary); }
+.settings-stack { display: grid; gap: 1rem; }
+.settings-card--wide { max-width: 100%; }
+.settings-form--stack { grid-template-columns: 1fr 1fr; }
+@media (max-width: 768px) {
+  .settings-form--stack { grid-template-columns: 1fr; }
+}

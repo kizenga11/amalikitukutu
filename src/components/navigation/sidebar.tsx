@@ -97,7 +97,7 @@ export default function Sidebar({
         {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset, sized by CSS */}
         <img className="brand-logo-img" src="/assets/logo.png" alt="Kitukutu Secondary Technical School logo" />
         <div className="sn-brand-text">
-          <div className="sidebar-brand-name">Kitukutu Secondary Technical School</div>
+          <div className="sidebar-brand-name">Kitukutu Technical Secondary School</div>
         </div>
         <button className="sidebar-close" onClick={onCloseMobile} aria-label="Close menu">{navIcons.close}</button>
       </div>

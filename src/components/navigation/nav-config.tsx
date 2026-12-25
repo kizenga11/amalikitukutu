@@ -150,7 +150,7 @@ export const menuConfig: MenuEntry[] = [
   {
     kind: "link",
     key: "announcements",
-    label: "Matangazo / Announcements",
+    label: "Announcements",
     icon: navIcons.announcements,
     roles: ["Headmaster", "Academic", "Teacher"],
   },
