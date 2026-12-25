@@ -205,9 +205,13 @@ export function ResultsYearKeyed({ children }: { children: ReactNode }) {
 export function ResultsEmptyState({
   title = "No exams for this year",
   message = "Choose another academic year above, or go back.",
+  backLabel = "Back",
+  selectedYearLabel = "Selected year",
 }: {
   title?: string;
   message?: string;
+  backLabel?: string;
+  selectedYearLabel?: string;
 }) {
   const { year, years, onBack } = useResultsYear();
   const goBack = useCallback(() => {
@@ -227,13 +231,13 @@ export function ResultsEmptyState({
       </svg>
       <h3>{title}</h3>
       <p>{message}</p>
-      {years.length > 0 && <p className="ry-empty-year">Selected year: <strong>{year}</strong></p>}
+      {years.length > 0 && <p className="ry-empty-year">{selectedYearLabel}: <strong>{year}</strong></p>}
       <button type="button" className="ry-back-btn" onClick={goBack}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true">
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
-        Back
+        {backLabel}
       </button>
     </div>
   );
