@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { GREETING_SLUG, REACTION_EMOJIS } from "@/lib/greeting-comments";
+import { isGreetingSeasonActive } from "@/lib/greeting-season";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,6 +18,13 @@ const admin: SupabaseClient = createClient(supabaseUrl, serviceRoleKey, {
 });
 
 export async function POST(request: NextRequest) {
+  if (!isGreetingSeasonActive()) {
+    return NextResponse.json(
+      { error: "Salamu za Krismasi na Mwaka Mpya zinapatikana kuanzia tarehe 15 Desemba hadi 9 Januari." },
+      { status: 403 },
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();

@@ -1,44 +1,54 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import ChristmasGreeting from "@/components/christmas-greeting";
 import GreetingComments from "@/components/greeting-comments";
 import WhatsAppShareButton from "@/components/whatsapp-share-button";
+import { getGreetingSeasonYear, isGreetingSeasonActive } from "@/lib/greeting-season";
 import { siteUrl } from "@/lib/site-url";
 
-const shareTitle = "Krismasi Njema & Happy New Year 2027 | Uongozi wa Shule ya Amali Kitukutu";
-const shareDescription =
-  "Uongozi wa Shule ya Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema, amani, upendo na kila la heri katika mwaka mpya wa 2027.";
+// Check the season on every request so the page switches on/off automatically.
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: shareTitle,
-  description: shareDescription,
-  alternates: { canonical: `${siteUrl}/salamu` },
-  openGraph: {
-    type: "website",
-    locale: "sw_TZ",
-    url: `${siteUrl}/salamu`,
-    siteName: "Amali Kitukutu",
+export async function generateMetadata(): Promise<Metadata> {
+  const year = getGreetingSeasonYear();
+  const shareTitle = `Krismasi Njema & Happy New Year ${year} | Uongozi wa Shule ya Amali Kitukutu`;
+  const shareDescription = `Uongozi wa Shule ya Amali Kitukutu unawatakia wanafunzi, walimu, wafanyakazi na familia zote Krismasi njema, amani, upendo na kila la heri katika mwaka mpya wa ${year}.`;
+
+  return {
     title: shareTitle,
     description: shareDescription,
-    images: [
-      {
-        url: `${siteUrl}/salamu/opengraph-image`,
-        width: 1200,
-        height: 630,
-        alt: "Salamu za Krismasi na Mwaka Mpya 2027 – Uongozi wa Shule ya Amali Kitukutu",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: shareTitle,
-    description: shareDescription,
-    images: [`${siteUrl}/salamu/opengraph-image`],
-  },
-};
+    alternates: { canonical: `${siteUrl}/salamu` },
+    openGraph: {
+      type: "website",
+      locale: "sw_TZ",
+      url: `${siteUrl}/salamu`,
+      siteName: "Amali Kitukutu",
+      title: shareTitle,
+      description: shareDescription,
+      images: [
+        {
+          url: `${siteUrl}/salamu/opengraph-image`,
+          width: 1200,
+          height: 630,
+          alt: `Salamu za Krismasi na Mwaka Mpya ${year} - Uongozi wa Shule ya Amali Kitukutu`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: shareTitle,
+      description: shareDescription,
+      images: [`${siteUrl}/salamu/opengraph-image`],
+    },
+  };
+}
 
 export default function SalamuPage() {
+  if (!isGreetingSeasonActive()) notFound();
+  const year = getGreetingSeasonYear();
+
   return (
     <div className="site-landing salamu-page">
       <header className="site-header salamu-header">
@@ -72,13 +82,13 @@ export default function SalamuPage() {
 
       <main className="salamu-main">
         <div className="container salamu-intro">
-          <h1>Krismasi Njema &amp; Karibu 2027</h1>
+          <h1>Krismasi Njema &amp; Karibu {year}</h1>
         </div>
 
-        <ChristmasGreeting variant="landing" />
+        <ChristmasGreeting variant="landing" year={year} />
 
         <div className="container salamu-actions">
-          <WhatsAppShareButton />
+          <WhatsAppShareButton year={year} />
         </div>
 
         <GreetingComments />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { getGreetingSeasonYear } from "@/lib/greeting-season";
 
 const BURSTS: Array<{ x: number; y: number; color: string; delay: number; r: number }> = [
   { x: 46, y: 38, color: "#f0cf86", delay: 0, r: 18 },
@@ -44,13 +45,13 @@ function Firework({ x, y, color, delay, r }: { x: number; y: number; color: stri
   );
 }
 
-function NewYearArt() {
+function NewYearArt({ year }: { year: number }) {
   const uid = useId().replace(/:/g, "");
   const gold = `ny-gold-${uid}`;
   const glow = `ny-glow-${uid}`;
 
   return (
-    <svg className="newyear-art" viewBox="0 0 320 150" role="img" aria-label="Mpito kutoka mwaka 2026 hadi 2027 ukizungukwa na fataki">
+    <svg className="newyear-art" viewBox="0 0 320 150" role="img" aria-label={`Mpito kutoka mwaka ${year - 1} hadi ${year} ukizungukwa na fataki`}>
       <defs>
         <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#fff2bd" />
@@ -83,10 +84,10 @@ function NewYearArt() {
         />
       ))}
 
-      {/* 2026 fading out */}
+      {/* previous year fading out */}
       <g className="ny-year-old">
         <rect x="56" y="54" width="90" height="54" rx="13" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.2)" strokeWidth="1.2" />
-        <text x="101" y="90" textAnchor="middle" className="ny-number ny-number--old">2026</text>
+        <text x="101" y="90" textAnchor="middle" className="ny-number ny-number--old">{year - 1}</text>
       </g>
 
       {/* Transition arrow */}
@@ -95,32 +96,34 @@ function NewYearArt() {
         <path d="m167 75 7 6-7 6" fill="none" stroke="#f0cf86" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </g>
 
-      {/* 2027 arriving */}
+      {/* new year arriving */}
       <g className="ny-year-new">
         <rect x="184" y="48" width="102" height="64" rx="15" fill={`url(#${gold})`} filter={`url(#${glow})`} />
-        <text x="235" y="91" textAnchor="middle" className="ny-number ny-number--new">2027</text>
+        <text x="235" y="91" textAnchor="middle" className="ny-number ny-number--new">{year}</text>
       </g>
     </svg>
   );
 }
 
-export default function NewYearGreeting() {
+export default function NewYearGreeting({ year }: { year?: number }) {
+  const targetYear = year ?? getGreetingSeasonYear();
+
   return (
-    <section className="newyear-card" aria-label="Happy New Year 2027">
+    <section className="newyear-card" aria-label={`Happy New Year ${targetYear}`}>
       <div className="newyear-card-copy">
         <p className="christmas-greeting-eyebrow">
           <span className="cg-pill-dot" aria-hidden="true" />
           Happy New Year
         </p>
-        <h2 className="newyear-card-title">Farewell 2026, Welcome 2027</h2>
+        <h2 className="newyear-card-title">Farewell {targetYear - 1}, Welcome {targetYear}</h2>
         <p className="newyear-card-body">
-          With gratitude for the past and bright hope for the year ahead — wishing our entire
-          school community peace, success and new opportunities in 2027.
+          With gratitude for the past and bright hope for the year ahead - wishing our entire
+          school community peace, success and new opportunities in {targetYear}.
         </p>
-        <p className="newyear-card-sign">— Leadership of Kitukutu Technical Secondary School</p>
+        <p className="newyear-card-sign">- Leadership of Kitukutu Technical Secondary School</p>
       </div>
       <div className="newyear-card-art">
-        <NewYearArt />
+        <NewYearArt year={targetYear} />
       </div>
     </section>
   );

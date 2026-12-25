@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import ChristmasGreeting from "@/components/christmas-greeting";
 import SubjectCatalog from "@/components/subject-catalog";
+import { isGreetingSeasonActive } from "@/lib/greeting-season";
 import LandingAnnouncements from "@/components/landing-announcements";
 
 const Dashboard = dynamic(() => import("@/components/dashboard"), {
@@ -197,6 +198,14 @@ export default function Home() {
   const [activeYear, setActiveYear] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
 
+  // Show the seasonal greeting only between 15 Dec and 10 Jan (EAT).
+  // Server snapshot is false so prerendered HTML never mismatches on hydration.
+  const showGreeting = useSyncExternalStore(
+    () => () => {},
+    isGreetingSeasonActive,
+    () => false,
+  );
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null);
@@ -382,7 +391,7 @@ export default function Home() {
         </div>
       </section>
 
-      <ChristmasGreeting variant="landing" />
+      {showGreeting ? <ChristmasGreeting variant="landing" /> : null}
 
       <section className="history-section">
         <div className="container">

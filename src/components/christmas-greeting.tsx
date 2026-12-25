@@ -1,5 +1,6 @@
 import ChristmasTree from "@/components/christmas-tree";
 import NewYearGreeting from "@/components/new-year-greeting";
+import { getGreetingSeasonYear } from "@/lib/greeting-season";
 
 const GREETING = {
   eyebrow: "Salamu za Krismasi · Merry Christmas",
@@ -16,10 +17,13 @@ const GREETING = {
 
 export default function ChristmasGreeting({
   variant = "landing",
+  year,
 }: {
   variant?: "landing" | "auth";
+  year?: number;
 }) {
   const isAuth = variant === "auth";
+  const targetYear = year ?? getGreetingSeasonYear();
   const Heading = isAuth ? "h3" : "h2";
 
   const inner = (
@@ -44,9 +48,9 @@ export default function ChristmasGreeting({
         </p>
         {isAuth ? (
           <p className="christmas-greeting-year">
-            <span className="cg-year-old">2026</span>
+            <span className="cg-year-old">{targetYear - 1}</span>
             <span className="cg-year-arrow" aria-hidden="true">→</span>
-            <span className="cg-year-new">2027</span>
+            <span className="cg-year-new">{targetYear}</span>
             <span className="cg-year-label"> · Happy New Year</span>
           </p>
         ) : null}
@@ -61,7 +65,7 @@ export default function ChristmasGreeting({
   return (
     <section className="christmas-section">
       {inner}
-      <NewYearGreeting />
+      <NewYearGreeting year={targetYear} />
     </section>
   );
 }

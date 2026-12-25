@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { getGreetingSeasonYear } from "@/lib/greeting-season";
 
-const SHARE_TEXT =
-  "Krismasi Njema na Happy New Year 2027 kutoka kwa Uongozi wa Shule ya Amali Kitukutu 🎄✨ Tunawapenda na tunawatakia kila la heri!";
-
-export default function WhatsAppShareButton() {
+export default function WhatsAppShareButton({ year }: { year?: number }) {
   const [copied, setCopied] = useState(false);
+  const targetYear = year ?? getGreetingSeasonYear();
 
   function shareToWhatsApp() {
-    const url = `${SHARE_TEXT}\n${window.location.href}`;
+    const shareText = `Krismasi Njema na Happy New Year ${targetYear} kutoka kwa Uongozi wa Shule ya Amali Kitukutu 🎄✨ Tunawapenda na tunawatakia kila la heri!`;
+    const url = `${shareText}\n${window.location.href}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(url)}`, "_blank", "noopener,noreferrer");
   }
 

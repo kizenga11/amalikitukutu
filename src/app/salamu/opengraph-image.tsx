@@ -1,8 +1,11 @@
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
+import { getGreetingSeasonYear, isGreetingSeasonActive } from "@/lib/greeting-season";
 
-export const alt = "Salamu za Krismasi na Mwaka Mpya 2027 – Amali Kitukutu";
+export const alt = "Salamu za Krismasi na Mwaka Mpya - Amali Kitukutu";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamic = "force-dynamic";
 
 const LIGHTS: Array<[number, number, string]> = [
   [92, 103, "#ffd166"],
@@ -18,6 +21,9 @@ const LIGHTS: Array<[number, number, string]> = [
 ];
 
 export default function OpengraphImage() {
+  if (!isGreetingSeasonActive()) notFound();
+  const year = getGreetingSeasonYear();
+
   return new ImageResponse(
     (
       <div
@@ -57,7 +63,7 @@ export default function OpengraphImage() {
             kutoka kwa Uongozi wa Shule ya Amali Kitukutu
           </div>
           <div style={{ display: "flex", alignItems: "center", marginTop: 38 }}>
-            <div style={{ display: "flex", fontSize: 44, color: "rgba(255,255,255,0.55)" }}>2026</div>
+            <div style={{ display: "flex", fontSize: 44, color: "rgba(255,255,255,0.55)" }}>{year - 1}</div>
             <div style={{ display: "flex", fontSize: 44, color: "#f0cf86", marginLeft: 20, marginRight: 20 }}>→</div>
             <div
               style={{
@@ -70,7 +76,7 @@ export default function OpengraphImage() {
                 border: "2px solid #f0cf86",
               }}
             >
-              2027
+              {year}
             </div>
           </div>
           <div style={{ display: "flex", fontSize: 22, color: "rgba(255,255,255,0.68)", marginTop: 30 }}>
