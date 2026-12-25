@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { categoryLabel, type Announcement } from "@/lib/announcements";
 
 function formatDate(value: string | null): string {
@@ -8,6 +9,12 @@ function formatDate(value: string | null): string {
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function excerpt(text: string, max = 140): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max).trimEnd()}…`;
 }
 
 export default function LandingAnnouncements({ fallback }: { fallback: ReactNode }) {
@@ -27,40 +34,31 @@ export default function LandingAnnouncements({ fallback }: { fallback: ReactNode
   return (
     <div className="ann-public-grid">
       {items.map((item) => {
-        const isExternal = Boolean(item.linkUrl && /^https?:\/\//i.test(item.linkUrl));
+        const href = `/announcements/${item.id}`;
         return (
           <article key={item.id} className={`card announcement ann-public-card${item.pinned ? " ann-public-card--pinned" : ""}`}>
-            {item.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- public uploaded image
-              <img src={item.imageUrl} alt={item.title} />
-            )}
+            <Link href={href} className="ann-public-media" aria-label={`Soma tangazo: ${item.title}`}>
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- public uploaded image
+                <img src={item.imageUrl} alt={item.title} />
+              ) : (
+                <div className="ann-public-media-fallback" aria-hidden="true">
+                  <span>📢</span>
+                </div>
+              )}
+            </Link>
             <div className="ann-public-badges">
               <span className="date-badge">{formatDate(item.eventDate ?? item.createdAt)}</span>
               <span className="ann-public-category">{categoryLabel(item.category)}</span>
               {item.pinned && <span className="ann-public-pin">★ Imewekwa juu</span>}
             </div>
-            <h3>{item.title}</h3>
-            {item.body && <p className="ann-public-body">{item.body}</p>}
-            {item.attachmentUrl && (
-              <a
-                href={item.attachmentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ann-public-attachment"
-              >
-                📎 {item.attachmentName ?? "Pakua faili"}
-              </a>
-            )}
-            {item.linkUrl && (
-              <a
-                href={item.linkUrl}
-                className="btn btn-sm"
-                target={isExternal ? "_blank" : undefined}
-                rel={isExternal ? "noopener noreferrer" : undefined}
-              >
-                Angalia Zaidi
-              </a>
-            )}
+            <h3>
+              <Link href={href} className="ann-public-title-link">{item.title}</Link>
+            </h3>
+            {item.body && <p className="ann-public-body">{excerpt(item.body)}</p>}
+            <Link href={href} className="btn btn-sm ann-public-read">
+              Soma tangazo
+            </Link>
             <div className="ann-public-meta">{item.createdByName}</div>
           </article>
         );

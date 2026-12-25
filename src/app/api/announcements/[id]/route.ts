@@ -18,6 +18,29 @@ function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  const { id } = await context.params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Tangazo halali halijapatikana." }, { status: 400 });
+
+  const { data, error } = await announcementAdmin
+    .from("announcements")
+    .select(SELECT_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return NextResponse.json({ error: "Imeshindikana kusoma tangazo." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: "Tangazo halijapatikana." }, { status: 404 });
+
+  const row = data as unknown as AnnouncementRow;
+  // Public can only read published announcements.
+  if (!row.is_published) {
+    return NextResponse.json({ error: "Tangazo halijapatikana." }, { status: 404 });
+  }
+  return NextResponse.json({ announcement: toAnnouncement(row) }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
