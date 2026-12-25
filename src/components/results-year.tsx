@@ -145,7 +145,7 @@ export function ResultsToolbar({
             <line x1="19" y1="12" x2="5" y2="12" />
             <polyline points="12 19 5 12 12 5" />
           </svg>
-          Rudi nyuma
+          Back
         </button>
         <div className="ry-bar-title">
           <h2>{title}</h2>
@@ -156,7 +156,7 @@ export function ResultsToolbar({
       {showYear && (
         <div className="ry-bar-controls">
           <label className="ry-year-field">
-            <span>Mwaka wa masomo / Academic year</span>
+            <span>Academic year</span>
             <select
               value={year}
               disabled={loading}
@@ -184,7 +184,7 @@ export function ResultsToolbar({
               </span>
             </div>
           ) : (
-            <div className="ry-year-dates ry-year-dates--empty">Hakuna mitihani kwa mwaka huu</div>
+            <div className="ry-year-dates ry-year-dates--empty">No exams for this year</div>
           )}
         </div>
       )}
@@ -203,8 +203,8 @@ export function ResultsYearKeyed({ children }: { children: ReactNode }) {
 
 /** Empty state that always offers a way back and a hint to change the year. */
 export function ResultsEmptyState({
-  title = "Hakuna mitihani kwa mwaka huu",
-  message = "Chagua mwaka mwingine wa masomo juu, au rudi nyuma.",
+  title = "No exams for this year",
+  message = "Choose another academic year above, or go back.",
 }: {
   title?: string;
   message?: string;
@@ -227,13 +227,13 @@ export function ResultsEmptyState({
       </svg>
       <h3>{title}</h3>
       <p>{message}</p>
-      {years.length > 0 && <p className="ry-empty-year">Mwaka uliochaguliwa: <strong>{year}</strong></p>}
+      {years.length > 0 && <p className="ry-empty-year">Selected year: <strong>{year}</strong></p>}
       <button type="button" className="ry-back-btn" onClick={goBack}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true">
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
-        Rudi nyuma
+        Back
       </button>
     </div>
   );

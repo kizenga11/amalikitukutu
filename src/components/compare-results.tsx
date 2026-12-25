@@ -478,12 +478,12 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
   }, [currentReport, previousReport]);
 
   if (loading) return <div className="me-loading"><Spinner size={20} /></div>;
-  if (error) return <ResultsEmptyState title="Imeshindikana kupakia data ya mitihani" message={error} />;
+  if (error) return <ResultsEmptyState title="Could not load exam data" message={error} />;
   if (exams.length === 0) {
     return (
       <ResultsEmptyState
-        title={`Hakuna mitihani ya kulinganisha kwa mwaka wa ${year}`}
-        message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+        title={`No exams to compare for ${year}`}
+        message="Choose another academic year above, or go back."
       />
     );
   }
@@ -546,7 +546,7 @@ function AdminCompareResults({ role, teacherId }: { role?: string; teacherId?: s
         noData ? (
           <ResultsEmptyState
             title="Mitihani haitoshi kwa ulinganisho"
-            message="Chagua mwaka wenye angalau mitihani miwili iliyochapishwa, au rudi nyuma."
+            message="Choose a year with at least two published exams, or go back."
           />
         ) : (
           <div className="result-paper">

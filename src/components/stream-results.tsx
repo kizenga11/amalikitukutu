@@ -132,15 +132,15 @@ export default function StreamResults({ streamId }: Props) {
 
       {exams.length === 0 ? (
         <ResultsEmptyState
-          title={`Hakuna mitihani iliyochapishwa kwa mwaka wa ${year}`}
-          message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+          title={`No published exams for ${year}`}
+          message="Choose another academic year above, or go back."
         />
       ) : loadingMarks ? (
         <div className="me-loading"><Spinner size={20} /></div>
       ) : !data || !report ? (
         <ResultsEmptyState
-          title="Hakuna alama za kuonyesha kwa mtihani huu"
-          message="Chagua mtihani mwingine, mwaka mwingine, au rudi nyuma."
+          title="No marks to show for this exam"
+          message="Choose another exam or year, or go back."
         />
       ) : (
         <>

@@ -379,7 +379,7 @@ export default function CombinedResults() {
   if (optionsError) {
     return (
       <div className="cr-page">
-        <ResultsEmptyState title="Imeshindikana kupakia taarifa za matokeo" message={optionsError} />
+        <ResultsEmptyState title="Could not load results data" message={optionsError} />
       </div>
     );
   }
@@ -431,8 +431,8 @@ export default function CombinedResults() {
               <div className="me-loading"><Spinner size={18} /></div>
             ) : exams.length === 0 ? (
               <ResultsEmptyState
-                title={`Hakuna mitihani ya matokeo kwa mwaka wa ${year}`}
-                message="Chagua mwaka au darasa lingine, au rudi nyuma."
+                title={`No result exams for ${year}`}
+                message="Choose another year or class, or go back."
               />
             ) : (
               <div className="cr-list">

@@ -50,9 +50,9 @@ interface ReportSignatureBundle {
 }
 
 const SIGNER_LABELS: Record<ReportSignerRole, string> = {
-  Academic: "Mtaaluma",
-  StreamTeacher: "Mwalimu wa Mkondo",
-  Headmaster: "Mkuu wa Shule",
+  Academic: "Academic Master",
+  StreamTeacher: "Class Teacher",
+  Headmaster: "Headmaster",
 };
 
 function signerRoleFor(role: Role | undefined): ReportSignerRole | null {
@@ -102,12 +102,12 @@ function genderLabel(value: string): string {
 
 function remarkFor(grade: string): string {
   switch (grade) {
-    case "A": return "Bora";
-    case "B": return "Nzuri Sana";
-    case "C": return "Nzuri";
-    case "D": return "Inaridhisha";
-    case "F": return "Inahitaji Kuboreshwa";
-    default: return "Hajafanya";
+    case "A": return "Excellent";
+    case "B": return "Very Good";
+    case "C": return "Good";
+    case "D": return "Satisfactory";
+    case "F": return "Needs Improvement";
+    default: return "Not Done";
   }
 }
 
@@ -162,43 +162,43 @@ function performanceComments(avg: number | null): {
 } {
   if (avg === null) {
     return {
-      headmaster: "Mwanafunzi hajakamilisha mitihani ya kutosha kwa ajili ya kutathmini ufaulu wake kikamilifu. Anashauriwa kushiriki katika mitihani yote.",
-      academic: "Ufaulu haukuweza kupimwa kikamilifu kutokana na masomo ambayo hayajakamilika. Mwanafunzi aongeze juhudi katika masomo na mitihani ijayo.",
-      classTeacher: "Mwanafunzi anahimizwa kuhudhuria masomo na mitihani yote, kufanya mazoezi zaidi na kushirikiana kwa karibu na walimu.",
+      headmaster: "The student did not complete enough exams for a full performance assessment. They are advised to sit for all exams.",
+      academic: "Performance could not be fully measured because some subjects were not completed. The student should work harder in studies and future exams.",
+      classTeacher: "The student is encouraged to attend all lessons and exams, do more practice, and work closely with teachers.",
     };
   }
   if (avg >= 80) {
     return {
-      headmaster: "Nimefurahishwa na ufaulu bora wa mwanafunzi. Aendelee kuwa na nidhamu, bidii na juhudi za kufikia mafanikio makubwa zaidi.",
-      academic: "Ufaulu ni wa kiwango cha juu sana. Mwanafunzi aendelee na bidii hii na kuongeza maarifa katika masomo yote.",
-      classTeacher: "Hongera kwa ufaulu mzuri sana. Endelea kusoma kwa bidii, kuhudhuria vipindi na kuwa mfano bora kwa wenzako.",
+      headmaster: "I am pleased with the student's excellent performance. They should maintain discipline and effort to achieve even greater success.",
+      academic: "Performance is excellent. The student should maintain this effort and keep improving in all subjects.",
+      classTeacher: "Congratulations on the excellent performance. Keep studying hard, attending lessons, and being a good example to others.",
     };
   }
   if (avg >= 70) {
     return {
-      headmaster: "Ufaulu ni mzuri sana. Mwanafunzi aendelee na nidhamu na juhudi ili kuboresha zaidi matokeo yake.",
-      academic: "Mwanafunzi amefanya vizuri. Aongeze muda wa kujisomea na kuzingatia zaidi masomo yenye changamoto.",
-      classTeacher: "Endelea na bidii uliyoonyesha. Ushirikiano na walimu pamoja na kujisomea kwa mpango kutakuwezesha kufanya vizuri zaidi.",
+      headmaster: "Performance is very good. The student should maintain discipline and effort to improve even further.",
+      academic: "The student has done well. They should spend more time studying and pay extra attention to challenging subjects.",
+      classTeacher: "Keep up the effort you have shown. Cooperation with teachers and planned study will help you do even better.",
     };
   }
   if (avg >= 50) {
     return {
-      headmaster: "Ufaulu ni wa kuridhisha. Mwanafunzi anapaswa kuongeza juhudi, nidhamu na muda wa kujisomea ili kufikia kiwango cha juu zaidi.",
-      academic: "Mwanafunzi ana msingi mzuri wa maendeleo. Aongeze mazoezi, marudio na ufuatiliaji wa masomo yenye ufaulu mdogo.",
-      classTeacher: "Ninaamini mwanafunzi anaweza kufanya vizuri zaidi. Ahudhurie vipindi kwa wakati na afanye kazi za shule kwa bidii.",
+      headmaster: "Performance is satisfactory. The student should increase effort, discipline, and study time to reach a higher level.",
+      academic: "The student has a good foundation for improvement. They should do more exercises, revision, and follow-up in weaker subjects.",
+      classTeacher: "I believe the student can do better. They should attend lessons on time and do schoolwork diligently.",
     };
   }
   if (avg >= 40) {
     return {
-      headmaster: "Ufaulu bado ni wa wastani wa chini. Mwanafunzi anapaswa kuongeza juhudi na kufuata ushauri wa walimu kwa karibu.",
-      academic: "Mwanafunzi anahitaji mpango maalumu wa kujisomea, mazoezi ya ziada na msaada katika masomo yenye changamoto.",
-      classTeacher: "Ninamsihi mwanafunzi kuboresha mahudhurio, nidhamu ya kujisomea na kushirikiana na walimu ili kuongeza ufaulu.",
+      headmaster: "Performance is still below average. The student should work harder and follow teachers' guidance closely.",
+      academic: "The student needs a clear study plan, extra practice, and support in challenging subjects.",
+      classTeacher: "I urge the student to improve attendance, study discipline, and cooperation with teachers to raise performance.",
     };
   }
   return {
-    headmaster: "Ufaulu unahitaji kuboreshwa kwa kiasi kikubwa. Mwanafunzi na mzazi wanashauriwa kushirikiana na shule katika mpango wa maendeleo.",
-    academic: "Mwanafunzi anahitaji msaada wa karibu wa kitaaluma, mazoezi ya mara kwa mara na ufuatiliaji wa maendeleo katika kila somo.",
-    classTeacher: "Mwanafunzi ahudhurie vipindi vyote, afanye kazi za shule kwa wakati na aombe msaada pale anapokutana na changamoto.",
+    headmaster: "Performance needs significant improvement. The student and parent/guardian are advised to work with the school on an improvement plan.",
+    academic: "The student needs close academic support, regular practice, and progress follow-up in every subject.",
+    classTeacher: "The student should attend all lessons, complete schoolwork on time, and ask for help when facing challenges.",
   };
 }
 
@@ -213,21 +213,21 @@ function SignatureSlot({ signature, canSign, onSign, showStamp = false }: Signat
   return (
     <>
       <div className="rc-comment-signature">
-        <span>Sahihi:</span>
+        <span>Signature:</span>
         <span className={`rc-signature-line rc-signature-mark${signature ? " rc-signature-mark--signed" : ""}`}>
           {signature ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               className="rc-signature-image"
               src={signature.signature_data}
-              alt="Sahihi"
+              alt="Signature"
             />
           ) : null}
         </span>
         {showStamp ? <span className="rc-stamp">Muhuri</span> : null}
         {canSign ? (
           <button type="button" className="rc-signature-button rc-no-print" onClick={onSign}>
-            {signature ? "Badilisha" : "Saini"}
+            {signature ? "Change" : "Sign"}
           </button>
         ) : null}
       </div>
@@ -329,22 +329,22 @@ function CardSheet({
         <div className="rc-name-bar">JINA: {fullName.toUpperCase()}</div>
         <div className="rc-info-box">
           <div className="rc-info-left">
-            <span>Darasa: {classRow.class_name}</span>
+            <span>Class: {classRow.class_name}</span>
             <span className="rc-sep">|</span>
-            <span>Mkondo: {streamName}</span>
+            <span>Stream: {streamName}</span>
             <span className="rc-sep">|</span>
-            <span>Jinsia: {genderLabel(row.student.gender)}</span>
+            <span>Gender: {genderLabel(row.student.gender)}</span>
           </div>
           <div className="rc-info-right">
-            <span>Tarehe: {issueDate}</span>
+            <span>Date: {issueDate}</span>
             <span className="rc-sep">|</span>
-            <span>Wastani: {displayNumber(avg)}%</span>
+            <span>Average: {displayNumber(avg)}%</span>
           </div>
         </div>
       </section>
 
       <section className="rc-section">
-        <h3>1. Matokeo ya Masomo</h3>
+        <h3>1. Subject Results</h3>
         <table className="rc-table rc-subjects">
           <thead>
             <tr>
@@ -377,20 +377,20 @@ function CardSheet({
       </section>
 
       <section className="rc-section">
-        <h3>2. Muhtasari wa Matokeo</h3>
+        <h3>2. Results Summary</h3>
         <div className="rc-summary">
-          <div><strong>{displayNumber(avg)}%</strong><span>Wastani</span></div>
-          <div><strong>{row.grade}</strong><span>Daraja</span></div>
-          <div><strong>{row.rank || "—"} / {classSize}</strong><span>Nafasi</span></div>
+          <div><strong>{displayNumber(avg)}%</strong><span>Average</span></div>
+          <div><strong>{row.grade}</strong><span>Grade</span></div>
+          <div><strong>{row.rank || "—"} / {classSize}</strong><span>Position</span></div>
           <div><strong>{division}</strong><span>Divisheni</span></div>
-          <div><strong>{displayNumber(totalPoints)}</strong><span>Pointi (Bora 7)</span></div>
+          <div><strong>{displayNumber(totalPoints)}</strong><span>Points (Best 7)</span></div>
           <div><strong>{displayNumber(row.gpa)}</strong><span>GPA</span></div>
         </div>
       </section>
 
       <section className="rc-section">
         <div className="rc-section-head">
-          <h3>3. Tabia na Mwenendo</h3>
+          <h3>3. Conduct and Behaviour</h3>
           <div className="rc-behaviour-status-wrap rc-no-print">
             <span className={`rc-behaviour-status${behaviourFilled > 0 ? " rc-behaviour-status--filled" : " rc-behaviour-status--empty"}`}>
               {behaviourFilled > 0
@@ -408,10 +408,10 @@ function CardSheet({
           <thead>
             <tr>
               <th>KIPENGELE</th>
-              {["Bora Sana", "Nzuri", "Wastani", "Dhaifu"].map((rating) => <th key={`left-${rating}`}>{rating}</th>)}
+              {["Excellent", "Good", "Average", "Poor"].map((rating) => <th key={`left-${rating}`}>{rating}</th>)}
               <th className="rc-bh-spacer" />
               <th>KIPENGELE</th>
-              {["Bora Sana", "Nzuri", "Wastani", "Dhaifu"].map((rating) => <th key={`right-${rating}`}>{rating}</th>)}
+              {["Excellent", "Good", "Average", "Poor"].map((rating) => <th key={`right-${rating}`}>{rating}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -428,7 +428,7 @@ function CardSheet({
                     <Fragment key={label}>
                       {side === 1 && <td className="rc-bh-spacer" />}
                       <td className="rc-left rc-behavior-label">{label}</td>
-                      {["Bora Sana", "Nzuri", "Wastani", "Dhaifu"].map((rating, ratingIndex) => (
+                      {["Excellent", "Good", "Average", "Poor"].map((rating, ratingIndex) => (
                         <td key={rating} className="rc-behavior-choice">
                           <button
                             type="button"
@@ -457,10 +457,10 @@ function CardSheet({
       </section>
 
       <section className="rc-section">
-        <h3>4. Maoni na Uthibitisho</h3>
+        <h3>4. Comments and Verification</h3>
         <div className="rc-comment rc-comments">
           <div className="rc-comment-block">
-            <strong>Maoni ya Mwalimu wa Mkondo</strong>
+            <strong>Class Teacher&apos;s Comment</strong>
             <p>{comments.classTeacher}</p>
             <SignatureSlot
               signature={teacherSignature}
@@ -469,7 +469,7 @@ function CardSheet({
             />
           </div>
           <div className="rc-comment-block">
-            <strong>Maoni ya Mwalimu wa Taaluma</strong>
+            <strong>Academic Master&apos;s Comment</strong>
             <p>{comments.academic}</p>
             <SignatureSlot
               signature={signatures.academic}
@@ -478,7 +478,7 @@ function CardSheet({
             />
           </div>
           <div className="rc-comment-block">
-            <strong>Maoni ya Mkuu wa Shule</strong>
+            <strong>Headmaster&apos;s Comment</strong>
             <p>{comments.headmaster}</p>
             <SignatureSlot
               signature={signatures.headmaster}
@@ -492,12 +492,12 @@ function CardSheet({
 
       {schoolClosed ? (
         <div className="rc-closure-note">
-          Shule itafungwa tarehe {displayInputDate(closingDate)} · Itafunguliwa tarehe {displayInputDate(openingDate)}
+          School closes on {displayInputDate(closingDate)} and reopens on {displayInputDate(openingDate)}
         </div>
       ) : null}
 
       <section className="rc-section">
-        <h3>5. Wanafunzi wanatakiwa kuripoti shuleni wakiwa na mahitaji yafuatayo:</h3>
+        <h3>5. Students are required to report to school with the following items:</h3>
         <div className="rc-requirements">
           {requirements.length > 0 ? (
             <ul className="rc-requirements-list">
@@ -517,16 +517,16 @@ function CardSheet({
       <section className="rc-section rc-parent-section">
         <div className="rc-cut"><span>✂ KATA HAPA — MZAZI/MLEZI ARUDISHE SEHEMU HII SHULENI ✂</span></div>
         <div className="rc-parent-msg">
-          <h3>6. Maoni ya Mzazi / Mlezi</h3>
-          <div className="rc-parent-writing" aria-label="Nafasi ya maoni ya mzazi/mlezi">
+          <h3>6. Parent / Guardian&apos;s Comment</h3>
+          <div className="rc-parent-writing" aria-label="Space for parent/guardian comments">
             <span /><span /><span />
           </div>
-          <div className="rc-parent-signature">Jina la Mzazi/Mlezi: ____________________ &nbsp; Simu: ____________________ &nbsp; Sahihi: ____________________</div>
+          <div className="rc-parent-signature">Parent/Guardian name: ____________________ &nbsp; Phone: ____________________ &nbsp; Signature: ____________________</div>
         </div>
       </section>
 
       <footer className="rc-footer">
-        <div>Ripoti hii imetolewa na Ofisi ya Taaluma | Tarehe: {issueDate}</div>
+        <div>This report was issued by the Academic Office | Date: {issueDate}</div>
       </footer>
     </div>
   );
@@ -622,7 +622,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
           : eligible[eligible.length - 1]?.id ?? "",
       );
     })()
-      .catch(() => active && setError("Imeshindikana kupakia data ya ripoti hiyo kutoka kwenye hifadhidata."))
+      .catch(() => active && setError("Could not load report data from the database."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -729,7 +729,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
         if (active) setSignatures(response.signatures);
       } catch (failure) {
         if (active) {
-          setSignatureError(failure instanceof Error ? failure.message : "Imeshindikana kupakia sahihi.");
+          setSignatureError(failure instanceof Error ? failure.message : "Could not load signature.");
         }
       } finally {
         if (active) setSignatureLoading(false);
@@ -841,7 +841,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
         setRequirementsByStream((current) => ({ ...current, [scope.streamId]: requirements }));
       } else {
         if (!signatureClassId || !signatureYear || !signatureTerm) {
-          throw new Error("Chagua mtihani na darasa kwanza kabla ya kuhifadhi mahitaji.");
+          throw new Error("Select an exam and class before saving requirements.");
         }
         await saveReportRequirements({
           classId: signatureClassId,
@@ -858,17 +858,17 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
       setSaveState("saved");
     } catch (saveFailure) {
       setSaveState("error");
-      setSaveError(saveFailure instanceof Error ? saveFailure.message : "Imeshindikana kuhifadhi mipangilio.");
+      setSaveError(saveFailure instanceof Error ? saveFailure.message : "Could not save settings.");
     }
   }
 
   async function handleSaveSignature(signatureData: string) {
     if (!signPadRole) throw new Error("Huna ruhusa ya kusaini ripoti hii.");
     if (!signatureClassId || !signatureYear || !signatureTerm) {
-      throw new Error("Chagua mtihani na darasa kwanza kabla ya kusaini.");
+      throw new Error("Select an exam and class before signing.");
     }
     if (signPadRole === "StreamTeacher" && !scopedStreamId) {
-      throw new Error("Mkondo haujatambuliwa kwa sahihi hii.");
+      throw new Error("Stream could not be identified for this signature.");
     }
     const streamId = signPadRole === "StreamTeacher" ? scopedStreamId : null;
     const response = await saveReportSignature({
@@ -920,13 +920,13 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
   }
 
   if (loading) return <div className="me-loading"><Spinner size={20} /></div>;
-  if (error) return <ResultsEmptyState title="Imeshindikana kupakia ripoti" message={error} />;
+  if (error) return <ResultsEmptyState title="Could not load report" message={error} />;
   if (marksLoading || !marksReady) return <div className="me-loading"><Spinner size={20} /></div>;
   if (!currentData || !currentClass || !currentExam) {
     return (
       <ResultsEmptyState
-        title={`Hakuna mitihani ya ripoti kwa mwaka wa ${scopedYear || selectedYear}`}
-        message="Chagua mwaka mwingine wa masomo juu, au rudi nyuma."
+        title={`No report exams for ${scopedYear || selectedYear}`}
+        message="Choose another academic year above, or go back."
       />
     );
   }
@@ -935,8 +935,8 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
     <div className={`rc-page${printAll ? " rc-printing-all" : ""}`}>
       <div className="page-head rc-controls rc-no-print">
         <div>
-          <h2 className="page-title">Ripoti ya Matokeo ya Mwanafunzi</h2>
-          <p className="page-sub">Ripoti rasmi ya mwanafunzi mmoja mmoja — tayari kuchapishwa au kuhifadhiwa kama PDF.</p>
+          <h2 className="page-title">Student Result Report</h2>
+          <p className="page-sub">Official per-student report — ready to print or save as PDF.</p>
         </div>
       </div>
 
@@ -949,32 +949,32 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
         </label>
         {schoolClosed && (
           <>
-            <label className="res-field"><span className="res-field-label">Tarehe ya Kufunga</span>
+            <label className="res-field"><span className="res-field-label">Closing Date</span>
               <input type="date" className="res-select" value={closingDate} onChange={(event) => { setClosingDate(event.target.value); setSaveState("idle"); }} />
             </label>
-            <label className="res-field"><span className="res-field-label">Tarehe ya Kufungua</span>
+            <label className="res-field"><span className="res-field-label">Opening Date</span>
               <input type="date" className="res-select" value={openingDate} onChange={(event) => { setOpeningDate(event.target.value); setSaveState("idle"); }} />
             </label>
           </>
         )}
-        <label className="res-field"><span className="res-field-label">Mtihani</span>
+        <label className="res-field"><span className="res-field-label">Exam</span>
           <select className="res-select" value={selectedExamId} onChange={(event) => { setSelectedExamId(event.target.value); setSelectedClassId(""); setSelectedStudentId(""); setSaveState("idle"); }}>
             {exams.map((item) => <option key={item.id} value={item.id}>{item.name} ({formatExamDate(item.start_date)})</option>)}
           </select>
         </label>
-        <label className="res-field"><span className="res-field-label">Darasa / Kidato</span>
+        <label className="res-field"><span className="res-field-label">Class / Form</span>
           <select className="res-select" value={currentClass.class_id} onChange={(event) => { setSelectedClassId(event.target.value); setSelectedStudentId(""); }}>
             {currentData.classes.map((item) => <option key={item.class_id} value={item.class_id}>{item.class_name}</option>)}
           </select>
         </label>
-        <label className="res-field"><span className="res-field-label">Mwanafunzi</span>
+        <label className="res-field"><span className="res-field-label">Student</span>
           <select className="res-select" value={currentStudent?.student_id ?? ""} onChange={(event) => setSelectedStudentId(event.target.value)}>
             {classStudents.map((item) => <option key={item.student_id} value={item.student_id}>{item.first_name} {item.last_name}</option>)}
           </select>
         </label>
         {canEditRequirements && (
           <div className="res-field rc-requirements-field">
-            <span className="res-field-label">Mahitaji ya Wanafunzi — yanaonekana kwenye ripoti zote</span>
+            <span className="res-field-label">Student requirements — shown on all reports</span>
             <AutoGrowTextarea
               className="res-select rc-requirements-input"
               minRows={3}
@@ -990,32 +990,32 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
             />
             <div className="rc-requirements-foot">
               <span className="rc-requirements-hint">
-                Kila kipengele kimoja kwenye mstari wake, kisha bofya{" "}
-                {scope ? "“Hifadhi Mipangilio”" : "“Hifadhi Mahitaji”"}.
+                Enter one item per line, then click{" "}
+                {scope ? "Save Settings" : "Save Requirements"}.
               </span>
             </div>
           </div>
         )}
         <div className="rc-report-actions">
-          <button className="cm-btn cm-btn--ghost" onClick={printSingle}>Chapisha Moja / PDF</button>
-          <button className="cm-btn cm-btn--primary" onClick={printWholeClass}>Chapisha Darasa Zima</button>
+          <button className="cm-btn cm-btn--ghost" onClick={printSingle}>Print One / PDF</button>
+          <button className="cm-btn cm-btn--primary" onClick={printWholeClass}>Print Whole Class</button>
           {scope && (
             <button className="cm-btn cm-btn--ghost rc-auto-btn" onClick={autoAssignBehaviourAll}>
-              Auto-assign Tabia (Wote)
+              Auto-assign Conduct (All)
             </button>
           )}
           {canEditRequirements && (
             <>
               <button className="cm-btn cm-btn--primary" onClick={saveReportSettings} disabled={saveState === "saving"}>
                 {saveState === "saving"
-                  ? "Inahifadhi..."
+                  ? "Saving..."
                   : scope
-                    ? "Hifadhi Mipangilio"
-                    : "Hifadhi Mahitaji"}
+                    ? "Save Settings"
+                     : "Save Requirements"}
               </button>
               {saveState === "saved" && (
                 <span className="rc-save-status rc-save-status--ok">
-                  {scope ? "Mipangilio imehifadhiwa." : "Mahitaji yamehifadhiwa."}
+                  {scope ? "Settings saved." : "Requirements saved."}
                 </span>
               )}
               {saveState === "error" && <span className="rc-save-status rc-save-status--error">{saveError}</span>}
@@ -1053,7 +1053,7 @@ export default function StudentReportCard({ scope, role }: StudentReportCardProp
             />
           )}
           {!printAll && (!currentStudent || !reportReady) && (
-            <div className="st-empty-state">Hakuna mwanafunzi aliyepatikana katika uchaguzi huu.</div>
+            <div className="st-empty-state">No student found for this selection.</div>
           )}
           {printAll && (
             <div className="rc-print-all">
